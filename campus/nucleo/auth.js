@@ -38,8 +38,10 @@
       seed.users.forEach(u => {
         const i = got.users.findIndex(x => x.id === u.id);
         if (i < 0) got.users.push(clone(u));
-        /* cambio de usuario publicado en la semilla: solo si aquí sigue el anterior (no pisa ediciones del administrador) */
-        else if (u.was && got.users[i].user === u.was && !got.users.some(x => x.user === u.user)) got.users[i].user = u.user;
+        /* cambio de usuario publicado en la semilla: solo si aquí sigue uno anterior (no pisa ediciones del administrador) */
+        else if (u.was && u.was.includes(got.users[i].user) && !got.users.some(x => x.user === u.user)) {
+          got.users[i].user = u.user; if (u.uh) got.users[i].uh = u.uh;
+        }
       });
       got.rev = seed.rev; write(CFG, got);
     }
@@ -65,6 +67,11 @@
     const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveBits"]);
     return hex(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: unhex(salt), iterations: cfg().iter }, k, 256));
   }
+  /* usuarios reservados: la semilla publica solo la huella (uh) del mail, para no dejar nombres legibles */
+  async function idHash(id) {
+    if (!w.crypto || !crypto.subtle) fail("nosec");
+    return hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("h3l-usuario:" + id)));
+  }
   async function secret(pw) { const salt = hex(crypto.getRandomValues(new Uint8Array(16))); return { salt, hash: await derive(pw, salt) } }
   function genPass() {
     const A = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789", out = [];
@@ -86,7 +93,8 @@
   async function login(user, pw, role) {
     const min = locked(); if (min) return { error: "lock", min };
     const id = String(user || "").trim().toLowerCase();
-    const u = cfg().users.find(x => x.user.toLowerCase() === id);
+    const uh = await idHash(id);
+    const u = cfg().users.find(x => x.uh ? x.uh === uh : x.user.toLowerCase() === id);
     const h = await derive(String(pw || ""), u ? u.salt : "00000000000000000000000000000000");
     const isAdmin = u && u.roles.includes("admin"), r = isAdmin ? "admin" : role;
     if (!u || h !== u.hash || !u.active || !u.roles.includes(r)) {
@@ -96,6 +104,7 @@
       return { error: u && h === u.hash && !u.active ? "off" : u && h === u.hash ? "norole" : "bad" };
     }
     localStorage.removeItem(TRY);
+    if (u.uh && u.user !== id) { u.user = id; write(CFG, cfg()) }   /* desde aquí este navegador muestra el mail real */
     write(SES, { uid: u.id, role: r, t: Date.now(), seen: Date.now() });
     log("Ingreso", NAMES[r], { user: u.user, role: r });
     return { ok: true, role: r };
@@ -133,7 +142,8 @@
   }
   async function addUser(d, pw) {
     admin();
-    const c = cleanUser(d, null);
+    const c = cleanUser(d, null), h = await idHash(c.user);
+    if (cfg().users.some(x => x.uh === h)) fail("Ya existe un usuario con ese mail.");
     if (weak(pw)) fail("La contraseña debe tener al menos " + MINPASS + " caracteres, con letras y números.");
     const u = Object.assign({ id: "u" + Date.now().toString(36) + Math.floor(Math.random() * 1e3), active: true, created: day(), kind: "alta" }, c, await secret(pw));
     cfg().users.push(u); save(); log("Alta de usuario", u.user + " · " + u.roles.map(r => NAMES[r]).join(", "));
@@ -142,7 +152,8 @@
   function updateUser(id, d) {
     admin();
     const u = cfg().users.find(x => x.id === id); if (!u || u.roles.includes("admin")) fail("Ese usuario no se puede editar.");
-    Object.assign(u, cleanUser(d, id)); save(); log("Edición de usuario", u.user);
+    const c = cleanUser(d, id); if (c.user !== u.user.toLowerCase()) delete u.uh;
+    Object.assign(u, c); save(); log("Edición de usuario", u.user);
   }
   function setActive(id, on) {
     admin();
