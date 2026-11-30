@@ -35,14 +35,15 @@
     const seed = w.H3L_SEED, got = read(CFG, null);
     if (!got || !Array.isArray(got.users)) { C = clone(seed); return C }
     if (got.rev !== seed.rev) {
+      got.users = got.users.filter(x => !(seed.removed || []).includes(x.id));   /* usuarios dados de baja en la semilla */
       seed.users.forEach(u => {
-        const i = got.users.findIndex(x => x.id === u.id);
-        if (i < 0) got.users.push(clone(u));
+        const x = got.users.find(y => y.id === u.id);
+        if (!x) { got.users.push(clone(u)); return }
         /* cambio de usuario publicado en la semilla: solo si aquí sigue uno anterior (no pisa ediciones del administrador) */
-        else if (u.wasUh && u.wasUh.includes(got.users[i].uh)) { got.users[i].user = u.user; got.users[i].uh = u.uh }
-        else if (u.was && u.was.includes(got.users[i].user) && !got.users.some(x => x.user === u.user)) {
-          got.users[i].user = u.user; if (u.uh) got.users[i].uh = u.uh;
-        }
+        if (u.wasUh && u.wasUh.includes(x.uh)) { x.user = u.user; x.uh = u.uh }
+        else if (u.was && u.was.includes(x.user) && !got.users.some(y => y.user === u.user)) { x.user = u.user; if (u.uh) x.uh = u.uh }
+        /* nueva versión (v) de los accesos de una persona: nombre, perfiles, cursos y estado pasan a los publicados */
+        if (u.v && x.v !== u.v) ["name", "roles", "mode", "courses", "plan", "active", "v"].forEach(k => { x[k] = clone(u[k]) });
       });
       got.rev = seed.rev; write(CFG, got);
     }

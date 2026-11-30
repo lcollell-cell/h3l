@@ -84,7 +84,7 @@ const ADMIN = (() => {
       return `<tr class="${u.active ? "" : "dim"}"><td><b>${esc(u.name)}</b><small>${esc(u.user)}</small></td><td>${u.roles.map(r => pill(N[r], "p-i")).join(" ")}</td>
       <td>${adm ? "Todo" : u.mode === "role" ? "Según perfil" : u.mode === "custom" ? "Particular: " + u.courses.length : `<button class="lnk" data-ad="opensub" data-v="${u.plan}">${u.plan}</button>`}</td>
       <td>${u.active ? pill("Activo", "p-ok") : pill("Desactivado", "p-off")}</td><td>${lastLogin(u)}</td>
-      <td class="acts">${adm ? `<button class="btn g" data-ad="page" data-v="a_cfg">Cambiar clave</button>` : `<button class="btn g" data-ad="edit" data-v="${u.id}">Editar</button><button class="btn g" data-ad="resetpw" data-v="${u.id}">${S.armed === "pw" + u.id ? "Confirmar nueva clave" : "Nueva clave"}</button><button class="btn g" data-ad="active" data-v="${u.id}">${u.active ? "Desactivar" : "Activar"}</button>`}</td></tr>` }).join("") || `<tr><td colspan="6" class="mu">Sin resultados.</td></tr>`;
+      <td class="acts">${adm ? (u.id === H3LA.session().uid ? `<button class="btn g" data-ad="page" data-v="a_cfg">Cambiar clave</button>` : "") : `<button class="btn g" data-ad="edit" data-v="${u.id}">Editar</button><button class="btn g" data-ad="resetpw" data-v="${u.id}">${S.armed === "pw" + u.id ? "Confirmar nueva clave" : "Nueva clave"}</button><button class="btn g" data-ad="active" data-v="${u.id}">${u.active ? "Desactivar" : "Activar"}</button>`}</td></tr>` }).join("") || `<tr><td colspan="6" class="mu">Sin resultados.</td></tr>`;
   }
   function usr() {
     return `<h1>Usuarios</h1><p class="mu">Alta, perfiles, cursos y contraseñas.</p>
@@ -202,7 +202,7 @@ const ADMIN = (() => {
     <h2>Permisos de edición</h2><p class="mu sm" style="margin-top:-6px">Sin marcar, el perfil solo puede consultar. El administrador siempre puede editar.</p>
     <div class="tw mx"><table><thead><tr><th>Permiso</th>${H3LA.ROLES.map(r => `<th class="n">${N[r]}</th>`).join("")}</tr></thead><tbody>${H3LA.CAPS.map(([k, n]) => `<tr><td>${n}</td>${H3LA.ROLES.map(r => `<td class="n"><input type="checkbox" data-adc="cap" data-r="${r}" data-c="${k}" ${L().cap(r, k) ? "checked" : ""} aria-label="${N[r]}: ${n}"></td>`).join("")}</tr>`).join("")}</tbody></table></div>
     <h2>Suscripción particular</h2><form class="card frm" data-adf="prices"><div class="f3">${field("Precio por curso", "individual", p.individual, 'type="number" min="0" step="0.01" required')}${field("Cursos gratis por cuenta", "free", p.free, 'type="number" min="0" required')}${field("Moneda (3 letras)", "cur", p.cur, 'maxlength="3" required')}</div><p><button class="btn" type="submit">Guardar precios</button></p></form>
-    <h2>Contraseña del administrador</h2><form class="card frm" data-adf="adminpw"><div class="f2"><label>Contraseña nueva (mínimo ${H3LA.MINPASS}, con letras y números)<input name="a" type="password" autocomplete="new-password" required></label><label>Repetir<input name="b" type="password" autocomplete="new-password" required></label></div><p><button class="btn" type="submit">Cambiar contraseña</button></p></form>
+    <h2>Su contraseña de administrador</h2><form class="card frm" data-adf="adminpw"><div class="f2"><label>Contraseña nueva (mínimo ${H3LA.MINPASS}, con letras y números)<input name="a" type="password" autocomplete="new-password" required></label><label>Repetir<input name="b" type="password" autocomplete="new-password" required></label></div><p><button class="btn" type="submit">Cambiar contraseña</button></p></form>
     <h2>Copia de la configuración</h2><div class="card frm"><p class="mu sm">Usuarios, accesos y suscripciones se guardan en este navegador. Descargue una copia para respaldarlos o llevarlos a otro equipo. El archivo es privado: contiene mails y huellas de contraseñas.</p>
     <p><button class="btn" data-ad="export">Descargar copia</button> <label class="btn g">Cargar una copia<input type="file" id="adimp" accept=".json,application/json" hidden></label> <button class="btn g danger" data-ad="reset">${S.armed === "reset" ? "Confirmar: volver a los datos iniciales" : "Restablecer datos iniciales"}</button></p></div>
     <div class="card alert"><b>Versión de prueba sin servidor</b><p class="mu sm">Los accesos se controlan en el navegador: ordenan el uso, pero una persona con conocimientos técnicos puede saltarlos. Antes de usarlos con clientes reales hay que pasar usuarios, permisos y pagos a un servidor.</p></div>`;
@@ -273,7 +273,7 @@ const ADMIN = (() => {
       if (k === "pay") { H3LA.pay(S.sub, Object.assign(d, { concept: f.dataset.fee ? "fee" : "inicial" })); toast("Pago registrado") }
       if (k === "seats") { const l = await H3LA.seats(S.sub, d.mails.split(/[\s,;]+/)); S.creds = { title: l.length + " usuarios creados", list: l } }
       if (k === "prices") { H3LA.setPrices(Object.assign(d, { cur: d.cur.toUpperCase() })); toast("Precios guardados") }
-      if (k === "adminpw") { if (d.a !== d.b) throw new Error("Las contraseñas no coinciden."); await H3LA.setPassword("admin", d.a); toast("Contraseña del administrador actualizada") }
+      if (k === "adminpw") { if (d.a !== d.b) throw new Error("Las contraseñas no coinciden."); await H3LA.setPassword(H3LA.session().uid, d.a); toast("Su contraseña fue actualizada") }
       render();
     }).finally(() => { btn.disabled = false });
   });
