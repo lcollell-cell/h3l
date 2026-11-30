@@ -39,6 +39,7 @@
         const i = got.users.findIndex(x => x.id === u.id);
         if (i < 0) got.users.push(clone(u));
         /* cambio de usuario publicado en la semilla: solo si aquí sigue uno anterior (no pisa ediciones del administrador) */
+        else if (u.wasUh && u.wasUh.includes(got.users[i].uh)) { got.users[i].user = u.user; got.users[i].uh = u.uh }
         else if (u.was && u.was.includes(got.users[i].user) && !got.users.some(x => x.user === u.user)) {
           got.users[i].user = u.user; if (u.uh) got.users[i].uh = u.uh;
         }
