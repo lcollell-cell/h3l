@@ -1,5 +1,5 @@
 "use strict";
-/* Campus Virtual H3L · v0.2.0 (develop) · datos de ejemplo, sin backend (localStorage) */
+/* Campus Virtual H3L · v0.3.0 (develop) · datos de ejemplo, sin backend (localStorage) */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const KEY="h3l_campus_v2", PASS=6, ME="s1";
@@ -77,9 +77,10 @@ function render(){
    <div class="who"><b>${ST.role==="docente"?"Prof. Leandro Collell":"Alumno/a de ejemplo"}</b>${ST.role==="docente"?"Docente":"Legajo H3L-0001"}</div></div></header>
   ${nav()}<main id="pg">${CAT?page():`<div class="empty">Cargando cursos…</div>`}</main>${ST.modal&&CAT?treeModal():""}
   <footer>Campus Virtual H3L · desarrollado por H3L Global Energy (autor: Leandro Collell) · © 2026 H3L Global Energy S.R.L. · Escala de calificaciones 0–10, aprobación desde ${PASS}.</footer>`;
+  if(CAT)ACT.sync();
 }
 function nav(){
-  const p=ST.page,items=ST.role==="alumno"?[["inicio","Inicio"],["perfil","Mi perfil y analítico"]]:[["inicio","Inicio"],["calif","Calificaciones"]];
+  const p=ST.page,items=ST.role==="alumno"?[["inicio","Inicio"],["perfil","Mi perfil y analítico"]]:[["inicio","Inicio"],["calif","Calificaciones"],["actividad","Actividad"]];
   return `<nav class="nav" aria-label="Principal"><div class="in">
    <button data-act="go" data-v="inicio" ${p==="inicio"&&!ST.menu?'aria-current="page"':""}>Inicio</button>
    <div class="menuwrap"><button data-act="menu" aria-expanded="${ST.menu}" aria-haspopup="true">Cursos ▾</button>${ST.menu?`<div class="menu" role="menu"><input type="search" id="mq" placeholder="Buscar curso…" value="${esc(ST.q)}" autocomplete="off"><div id="ml">${menuList()}</div></div>`:""}</div>
@@ -100,10 +101,11 @@ function page(){
   if(ST.page==="perfil")return perfil();
   if(ST.page==="cert")return certPage();
   if(ST.page==="calif")return califIndex();
+  if(ST.page==="actividad")return ACT.index(myCourses());
   return inicio();
 }
 function myCourses(){
-  const ids=Object.keys(DB.c).filter(id=>meta(id)&&(ST.role==="docente"?hasData(id):(DB.c[id].enr||[]).includes(ME)));
+  const ids=Object.keys(DB.c).filter(id=>meta(id)&&(ST.role==="docente"?hasData(id)&&(DB.c[id].prof||ACT.PROF)===ACT.PROF:(DB.c[id].enr||[]).includes(ME)));
   return ids;
 }
 function courseCard(id){
@@ -169,8 +171,9 @@ function curso(){
   return `<div class="crumb"><button data-act="go" data-v="inicio">Inicio</button> › ${esc(s?s.title:"")}</div>
   <h1>${esc(m.title)}</h1><p class="mu" style="margin:0">${esc(m.short)}</p>
   <p class="sm mu" style="margin:6px 0 0"><span class="pill p-i">${esc(m.tag)}</span> &nbsp;${esc(d.per)} · ${d.enr.length} alumnos</p>
-  <div class="tabs" role="tablist">${TABS.map(([k,l])=>`<button role="tab" data-act="tab" data-v="${k}" aria-selected="${ST.tab===k}">${l}</button>`).join("")}</div>
-  ${({prog:tProg,mat:tMat,asis:tAsis,cal:tCal,foro:tForo})[ST.tab]()}`;
+  ${ST.role==="alumno"&&d.enr.includes(ME)?`<p class="sm mu trk">Su actividad en esta materia (ingresos, secciones, materiales y tiempo de uso) queda registrada y su docente puede consultarla.</p>`:""}
+  <div class="tabs" role="tablist">${(ST.role==="docente"?[...TABS,["act","Actividad"]]:TABS).map(([k,l])=>`<button role="tab" data-act="tab" data-v="${k}" aria-selected="${ST.tab===k}">${l}</button>`).join("")}</div>
+  ${({prog:tProg,mat:tMat,asis:tAsis,cal:tCal,foro:tForo,act:()=>ACT.tab(id)})[ST.tab]()}`;
 }
 function tProg(){
   const id=ST.cid,p=PROG[id];
@@ -179,7 +182,7 @@ function tProg(){
   if(!p)return `<div class="empty">No se pudo cargar el programa.</div>`;
   const nl=p.modules.reduce((a,x)=>a+x.lessons.length,0);
   return `<div class="card"><p style="margin:0 0 8px">${esc(p.desc||p.subtitle||"")}</p><p class="mu sm" style="margin:0">${p.modules.length} módulos · ${nl} lecciones${(p.downloads||[]).length?` · ${(p.downloads||[]).length} planillas de práctica`:""}</p>
-   <p style="margin:12px 0 0"><a class="btn" style="text-decoration:none;display:inline-block" href="../cursos/curso.html?c=${encodeURIComponent(id)}">Cursar en Cursos H3L</a></p></div>
+   <p style="margin:12px 0 0"><a class="btn" style="text-decoration:none;display:inline-block" href="../cursos/curso.html?c=${encodeURIComponent(id)}" data-act="cursar">Cursar en Cursos H3L</a></p></div>
    <div class="tree">${p.modules.map(md=>`<details><summary>${esc(md.title)} <span class="cnt">${md.lessons.length} lecciones</span></summary>${md.lessons.map(l=>`<div class="cl" style="cursor:default"><i class="dot" style="background:#b8c3d6"></i>${esc(l.title)}</div>`).join("")}</details>`).join("")}</div>`;
 }
 function loadProg(id){PROG[id]=null;
@@ -205,7 +208,7 @@ function tMat(){
         <label class="t">Desde <input type="date" value="${esc(m.desde)}" data-f="mdesde" data-v="${m.id}" ${m.vis?"disabled":""}></label>
         <label class="t"><input type="checkbox" ${m.dl?"checked":""} data-f="mdl" data-v="${m.id}"> Descargable</label>
         <button class="btn g" data-act="mdel" data-v="${m.id}">Quitar</button></div>`;
-      else h+=`<div class="ctl"><button class="btn g" data-act="mopen">Ver</button><button class="btn" data-act="mdown" ${m.dl?"":'disabled title="El docente no habilitó la descarga"'}>Descargar</button></div>`;
+      else h+=`<div class="ctl"><button class="btn g" data-act="mopen" data-v="${m.id}">Ver</button><button class="btn" data-act="mdown" data-v="${m.id}" ${m.dl?"":'disabled title="El docente no habilitó la descarga"'}>Descargar</button></div>`;
       h+=`</div>`});
     h+=`</div>`});
   return h;
@@ -226,7 +229,7 @@ function tAsis(){
   d.cls.forEach(c=>{
     h+=`<div class="row"><div class="ext">${esc(c.f.slice(8))}/${esc(c.f.slice(5,7))}</div><div class="m"><b>${esc(c.t)}</b><small>${esc(c.f)} · ${c.mod}${c.mod==="Virtual"?" · puede ser grabada por el docente":""}</small></div>`;
     if(doc)h+=`<div class="ctl"><select data-f="cmod" data-v="${c.id}"><option ${c.mod==="Virtual"?"selected":""}>Virtual</option><option ${c.mod==="Presencial"?"selected":""}>Presencial</option></select><span class="vcol">${c.mod==="Virtual"?`<label class="t">Video visible <button class="sw" role="switch" aria-checked="${c.vis}" data-act="cvis" data-v="${c.id}"></button></label>`:`<span class="mu sm">Sin video</span>`}</span></div>`;
-    else{const v=c.asis[ME];h+=`<div class="ctl"><span class="pill ${v==="P"?"p-ok":v==="A"?"p-off":v==="J"?"p-i":"p-sch"}">${v==="P"?"Presente":v==="A"?"Ausente":v==="J"?"Justificada":"Sin registrar"}</span>${c.mod==="Virtual"?(c.link?`<a class="btn" style="text-decoration:none" href="${esc(c.link)}" target="_blank" rel="noopener noreferrer">Unirse a la clase virtual</a>`:`<span class="mu sm">Enlace a confirmar</span>`):""}${c.mod==="Virtual"&&c.vis?`<button class="btn g" data-act="cdown">Descargar video de la clase</button>`:""}</div>`}
+    else{const v=c.asis[ME];h+=`<div class="ctl"><span class="pill ${v==="P"?"p-ok":v==="A"?"p-off":v==="J"?"p-i":"p-sch"}">${v==="P"?"Presente":v==="A"?"Ausente":v==="J"?"Justificada":"Sin registrar"}</span>${c.mod==="Virtual"?(c.link?`<a class="btn" style="text-decoration:none" href="${esc(c.link)}" target="_blank" rel="noopener noreferrer" data-act="join" data-v="${c.id}">Unirse a la clase virtual</a>`:`<span class="mu sm">Enlace a confirmar</span>`):""}${c.mod==="Virtual"&&c.vis?`<button class="btn g" data-act="cdown" data-v="${c.id}">Descargar video de la clase</button>`:""}</div>`}
     if(doc&&c.mod==="Virtual")h+=virtualPanel(c);
     h+=`</div>`});
   if(doc&&d.cls.length)h+=`<h3>Registro de asistencia</h3><div class="tw"><table><tr><th>Alumno</th>${d.cls.map(c=>`<th class="n">${esc(c.f.slice(5))}</th>`).join("")}<th class="n">%</th></tr>`+
@@ -361,30 +364,33 @@ document.addEventListener("click",e=>{
   if(!b){if(ST.menu&&!e.target.closest(".menuwrap")){ST.menu=false;render()}return}
   const a=b.dataset.act,v=b.dataset.v,d=ST.cid?CD(ST.cid):null;
   switch(a){
-   case"role":ST.role=v;ST.page=ST.page==="perfil"&&v==="docente"?"inicio":ST.page==="calif"&&v==="alumno"?"inicio":ST.page;ST.menu=false;break;
-   case"go":ST.page=v;ST.menu=false;break;
+   case"role":ST.role=v;if(v==="alumno"){if(ST.tab==="act")ST.tab="prog";if(ST.page==="actividad")ST.page="inicio"}ST.page=ST.page==="perfil"&&v==="docente"?"inicio":ST.page==="calif"&&v==="alumno"?"inicio":ST.page;ST.menu=false;break;
+   case"go":ST.page=v;ST.menu=false;if(v==="actividad")ACT.reset();break;
    case"menu":ST.menu=!ST.menu;break;
-   case"curso":ST.modal=false;ST.cid=v;ST.page="curso";ST.tab=b.dataset.tab||"prog";ST.menu=false;ST.q="";window.scrollTo(0,0);break;
+   case"curso":ACT.reset();ST.modal=false;ST.cid=v;ST.page="curso";ST.tab=b.dataset.tab==="act"&&ST.role!=="docente"?"prog":b.dataset.tab||"prog";ST.menu=false;ST.q="";window.scrollTo(0,0);break;
    case"tab":ST.tab=v;break;
    case"openmodal":ST.modal=true;break;
    case"closemodal":if(e.target.closest("[data-stop]")&&b.classList.contains("ov"))return;ST.modal=false;break;
    case"treeall":$$(".tree2 details").forEach(x=>{x.open=v==="1"});return;
-   case"addfree":{if(freeLeft()<1){render();return}const dd=CD(v);if(!dd.enr.includes(ME))dd.enr.push(ME);DB.sub.free.push(v);save();toast("Curso añadido a Mis cursos");break}
+   case"addfree":{if(freeLeft()<1){render();return}const dd=CD(v);if(!dd.enr.includes(ME))dd.enr.push(ME);DB.sub.free.push(v);save();ACT.log(v,"alta","Curso gratuito",undefined,"prog");toast("Curso añadido a Mis cursos");break}
    case"mvis":{const m=d.mat.find(x=>x.id==v);m.vis=!m.vis;if(m.vis)m.desde="";save();break}
    case"mdel":d.mat=d.mat.filter(x=>x.id!=v);save();break;
-   case"mopen":toast("En la versión definitiva se abre el visor del archivo.");return;
-   case"mdown":toast("Descarga autorizada por el docente (versión definitiva).");return;
+   case"mopen":case"mdown":{const m=d.mat.find(x=>x.id==v);if(m)ACT.log(ST.cid,a==="mopen"?"mver":"mdl",m.t,m.id);toast(a==="mopen"?"En la versión definitiva se abre el visor del archivo.":"Descarga autorizada por el docente (versión definitiva).");return}
+   case"join":case"cdown":{const c=d.cls.find(x=>x.id==v);if(c)ACT.log(ST.cid,a==="join"?"clase":"vdl",c.t);if(a==="cdown")toast("Descarga del video de la clase del docente (versión definitiva).");return}
+   case"cursar":ACT.log(ST.cid,"cursar","Cursos H3L");return;
+   case"asid":ACT.pickStudent(v);break;
+   case"amore":ACT.more();break;
+   case"axlsx":ACT.download(v);return;
    case"cvis":{const c=d.cls.find(x=>x.id==v);c.vis=!c.vis;save();break}
    case"rec":startRec(v);return;
    case"recstop":if(REC.mr&&REC.mr.state!=="inactive")REC.mr.stop();return;
    case"recview":{const k=bkey(ST.cid,v);PV[k]=!PV[k];break}
    case"recdl":{const k=bkey(ST.cid,v),bb=BLOBS[k];if(bb){const a=document.createElement("a");a.href=bb.url;a.download="clase_"+ST.cid+"_"+v+"_"+TODAY+".webm";document.body.appendChild(a);a.click();a.remove();toast("Descarga solicitada")}return}
-   case"cdown":toast("Descarga del video de la clase del docente (versión definitiva).");return;
    case"addtp":d.tps.push("TP"+(d.tps.length+1));save();break;
    case"deltp":if(d.tps.length<2){toast("Debe quedar al menos un TP");return}d.tps=d.tps.filter(t=>t!==v);save();break;
    case"calcfin":{let n=0;d.enr.forEach(s=>{const x=suggested(ST.cid,s);if(x!=null){setG(ST.cid,s,r=>{r.fin=x});n++}});toast(n?"Notas finales calculadas para "+n+" alumno/s":"Faltan TPs o examen para calcular");break}
    case"enroll":d.enr=STUDENTS.map(s=>s.id);save();break;
-   case"post":{const t=$("#ft").value.trim();if(!t)return;d.foro.push({a:ST.role==="docente"?"Docente":"Alumno/a de ejemplo",t,d:TODAY});save();break}
+   case"post":{const t=$("#ft").value.trim();if(!t)return;d.foro.push({a:ST.role==="docente"?"Docente":"Alumno/a de ejemplo",t,d:TODAY});save();ACT.log(ST.cid,"foro",t.slice(0,80));break}
    case"csv":{const h=["Alumno",...d.tps,"Prom. TPs","Examen","Nota final","Condición"];const r=d.enr.map(s=>{const gr=d.g[s]||{tp:{}};return [stName(s),...tpVals(ST.cid,s).map(x=>x??""),tpAvg(ST.cid,s)==null?"":f1(tpAvg(ST.cid,s)),gr.ex??"",gr.fin??"",cond(ST.cid,s)[0]]});dl("calificaciones_"+ST.cid+".csv",[h,...r].map(x=>x.map(csvq).join(";")).join("\n"));return}
    case"csvp":{const h=["Curso","Período","TPs","Prom. TPs","Examen","Nota final","Condición"];const r=Object.keys(DB.c).filter(id=>meta(id)&&DB.c[id].enr.includes(ME)).map(id=>{const gr=CD(id).g[ME]||{tp:{}};return [meta(id).title,CD(id).per,CD(id).tps.map(t=>t+": "+f1((gr.tp||{})[t])).join(" | "),f1(tpAvg(id,ME)),f1(gr.ex),f1(gr.fin),cond(id,ME)[0]]});dl("analitico_H3L-0001.csv",[h,...r].map(x=>x.map(csvq).join(";")).join("\n"));return}
    case"print":window.print();return;
