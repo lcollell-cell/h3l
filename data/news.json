@@ -1,6 +1,48 @@
 {
  "items": [
   {
+   "source": "Yahoo",
+   "title": "Precio de acciones, noticias, cotización e historial de YPF Sociedad Anónima (YPFD.BA)",
+   "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTFB1MWZiV2VYcDJRczBYMkR4RzNndzR1bWp4X3pKa1hiV0VOT3JJaTV0bFJrYXVRazZuSmdiZnZIazFkVDhLUGlLaTRZT205MVMtaGZfM29B?oc=5",
+   "date": "2026-11-27",
+   "region": "AR"
+  },
+  {
+   "source": "Lmneuquen.com",
+   "title": "YPF posee el sexto inventario shale más grande del mundo",
+   "url": "https://news.google.com/rss/articles/CBMipwFBVV95cUxNV1FsR05MYmpZYXhfdlc3NXhKZVNETGFCNUlScnUtUW5TaWFlbS1ITUY1VFdDRnIzY0lkWE8teVpOWk9uV3R5eGFtdi1YdVBWaFA2V0MtR0R5b2VOZWV3d0QzRGhRMEVGLTR6YVFOd1R6bGVEY1g4RGNlSUg0bGxOTjZGRktYYzdoTkNsbkR3bl81c2dGanQ1TTdSeE9PdzdwZkd6SUhNY9IBrAFBVV95cUxNN1hGOUNiX3pma0NvdENYdTJhWDlEckEtdmJHZUREay1wRnYzSVBpMU0tM3ZfZ2k1aVVGdlQybms4OXc1cVFFUkN1enBMSVlwcGc3ZFFvd2J3TERLXzQ1Z0hxbkRGVW9aZUNsQWIxUWdmT0ZaM1MyX1R6QWJLbTBCOF92T2xQQnVtSXkwZDFSSFQ0QlBZZXlJWEZ0cDhWd1FkcktjWW05cnY4Rzl2?oc=5",
+   "date": "2026-11-27",
+   "region": "AR"
+  },
+  {
+   "source": "Bloomberg Línea",
+   "title": "VMOS: el oleoducto de YPF, Pampa y Vista coloca US$66 millones y completa su programa de deuda",
+   "url": "https://news.google.com/rss/articles/CBMi6gFBVV95cUxQOXpOR2Y3SmVFYS1JcHczVndkdXVCTndvV2xxNm02WV96UXJiVFFNOWRxTzhUUE82LXkyRG5pZ3lpakQ2dDVnU0ZORExWU3JnWFh3d050SFRqYjdoRnhSblNHNU10elU3UXFiX3gzZVIydGd6amZtMlY3QmF6dE5WWER6cC1aVWJ0aHBsS3RuTjdlTDg5WTdvNE9KR3NVT21MZkZVbThYaUVZM1pBYW1sMDBBWmd3MHByUDRrSXJ2b0llMDVBdXVXWVVISWlfU2Z4cW5RdjJnVEJrTU91NnNXdkxDbjh1aW4zTHfSAf4BQVVfeXFMUHlEdFY0N1JRTXNydXM1Wl9kWHRLNndobXROcy1ZVmlfT19xMHoyc24talA1cjlVVWlNQTRpWVhyRzZTWm43aTNHbElpNUdJbUZ1MzNmQXpIRXVYU2NWdG9jckpkMmgwWXYydG1CMG1xQnByRGVJVjhDOHpCTTdQZFZod3ZjUHdIbGFrSkQwcXB1SEJQVkItSnZ5VGw5M0dMdzBSOG1EQnNZQzl3TnNEZ3l4cFpBOGh4c1Q4WGp0amFUamNHQzUzVEJ2UTJvVGxzOERUN19HdVlKZlB4MnJpZjYtYVdDX1NYM0RXa0FuaUtzOF9uVE5CejVzTE45QlE?oc=5",
+   "date": "2026-11-27",
+   "region": "AR"
+  },
+  {
+   "source": "Diario Neuquino",
+   "title": "YPF tiene el sexto mayor inventario shale del mundo gracias al potencial de Vaca Muerta",
+   "url": "https://news.google.com/rss/articles/CBMiugFBVV95cUxPTDlqZkRFSi04Ykw2SmdnUEYwdFR4ZGpHb0xfQllpN1RpbjlQQWRyT3hpdTJyNGlFWFJLa191TG1MdW5hV254Y3hGa3F4aDhKZC1KMlBTVHdCb1N2dGtsWXZlMWo1cDNObXNEWlM5VG1sUDhiMXI2S0VjSm92UXkxa1VrTVQzVDRSMEYtQlp2b3Axc3BwcVJRXzZUVHJkQUkxb3FpYlFCdWRLRmtvQ25yOEE1c3FGOUF3SXc?oc=5",
+   "date": "2026-11-27",
+   "region": "AR"
+  },
+  {
+   "source": "Eduardo German",
+   "title": "Caputo, con ENI e YPF, sobre Argentina LNG: «La inversión más importante de nuestra historia",
+   "url": "https://news.google.com/rss/articles/CBMixAFBVV95cUxPbXMybXhGQzhwWE52ZFVtUW5IYTBrRDdHVWtQWGNMWEh4UWJVM0pWRDNxVzRnNTJQTWlEa0tmMVVpaUcwQ1dRdkl1LXFrT1A1UnhXaGlYc0RMVlVYNGI4RWtSb0ltWC1rS09MR3dta2Z3a2xxd1ZFb3dQLTNDeDVZaEg2aTNTTGlJTFRPSm9KRjBzX3ByYlE5STdoNlhQZmFtcXVoZU12YWpOOE8yQVJNUVQxUnBDOG1iMVJNVzVEMl9Pb3V6?oc=5",
+   "date": "2026-11-27",
+   "region": "AR"
+  },
+  {
+   "source": "Infobae",
+   "title": "Cumbre de primos, 3.000 páginas de contratos y lo que vendrá: postales de la rúbrica de la mayor inversión de la historia argentina",
+   "url": "https://news.google.com/rss/articles/CBMigwJBVV95cUxPMkdzekxYMTJFaW4tYVhWZGtUTXdMSnFhN0d3eTNNb0lJeVhHb0dhOUxVUk85czdkWEZZSnl0UW12TEFweXZTQUtiTktlcXd0X2FmMk04Ui1iVHVZUk9yaXA2VS1rV0ZZOGk2NFJraWlwQXJ1NDFGaS1leEs5U2MzWVJIbVMwZmljMmhWZElWbVFGc2lwcjVSVHY4SXRzVFczeWJZdk5faHRSbE45eHlJZmVvYmdYd05wYURxWXY0N1pjcjZacURCWk1uTE5ERXRLY1lhZ01MNEk0WDd5LTZMQjRRRkhUdGtzQ3AxbEhWSXJfTlM4MEw3OGJ3UExrNm9Ic2Z30gGeAkFVX3lxTFBDLUR1LWRPcnAtN2JhM3dlc2xyY2ZBa2FPQ1FlblE0WEVIbVFuMFAycFVlS0dDMF9UMUxYR2NiZnNmQ0k5ckNjdlF0OFJIajl0NTdDSldEdjBlRHZvbUxSbkhIakJDVndjOEtscUczQTFEV1ljTjNLZlFKVGFqNWtRQWNRWGZaUUV1YVJZbDFCN1BDR0NVLVp0eUFtWlY1X25LZldvdVlLZXVVSjRrMU05NzdnOFo1amtnaHlwNXdON29IUjZFN0FpTkxsaWtCd0NWQVVfcmZYU0JPbGo4X2VTdWxYTk9iRUdqZm5TTHBvV1BwQmxHb3VBRkJXV1p0NzE3QThpdkszc3R4d1AwRmR3QkVRRkFmZGZmS1RyWXc?oc=5",
+   "date": "2026-11-27",
+   "region": "AR"
+  },
+  {
    "source": "Oil & Gas Journal",
    "title": "EIA: US crude oil inventories up 1.1 million bbl",
    "url": "https://www.ogj.com/general-interest/economics-markets/news/55421642/eia-us-crude-oil-inventories-up-11-million-bbl",
@@ -25,5 +67,5 @@
    "date": "2026-11-24"
   }
  ],
- "checked": "2026-11-25T20:30Z"
+ "checked": "2026-11-27T19:59Z"
 }
