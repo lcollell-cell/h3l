@@ -1,8 +1,11 @@
 "use strict";
-/* Campus Virtual H3L · v0.4.0 (develop) · datos de ejemplo, sin backend (localStorage) */
+/* Campus Virtual H3L · v0.5.0 (develop) · ingreso por perfil, administración y suscripciones · datos de ejemplo, sin servidor (localStorage) */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const KEY="h3l_campus_v2", PASS=6, ME="s1";
+const KEY="h3l_campus_v2", PASS=6;
+/* sesión: quién ingresó y con qué perfil; el administrador puede ver el campus como otro perfil */
+const SES=H3LA.session(), USER=SES?SES.user:null, PREVIEW=!!(SES&&SES.view);
+const ME=!SES||PREVIEW||SES.role==="admin"?"s1":USER.student||"u:"+USER.id;
 const TODAY=new Date().toISOString().slice(0,10);
 function toast(m){const d=document.createElement("div");d.textContent=m;$("#toast").appendChild(d);setTimeout(()=>d.remove(),3500)}
 const num=v=>{const n=parseFloat(String(v).replace(",","."));return isFinite(n)?Math.min(10,Math.max(0,n)):null};
@@ -14,6 +17,8 @@ const STUDENTS=[
  {id:"s1",n:"Alumno/a de ejemplo",leg:"H3L-0001",mail:"alumno.ejemplo@h3l.example",ing:"2025-03-10"},
  {id:"s2",n:"María Pérez (ej.)",leg:"H3L-0002"},{id:"s3",n:"Juan Gómez (ej.)",leg:"H3L-0003"},
  {id:"s4",n:"Lucía Fernández (ej.)",leg:"H3L-0004"},{id:"s5",n:"Martín Rossi (ej.)",leg:"H3L-0005"}];
+H3LA.cfg().users.filter(u=>!u.student&&!u.roles.includes("admin")).forEach(u=>STUDENTS.push({id:"u:"+u.id,n:u.name,leg:"H3L-U"+u.id.replace(/[^a-z0-9]/gi,"").slice(-6).toUpperCase(),mail:u.user,ing:u.created}));
+const me=()=>STUDENTS.find(s=>s.id===ME)||STUDENTS[0];
 const blank=()=>({enr:[],per:"2026 · 2.º cuatrimestre",mat:[],cls:[],tps:["TP1","TP2"],g:{},wTP:50,foro:[],nid:1});
 function g(tp,ex,fin){return{tp,ex,fin}}
 function seed(){
@@ -47,14 +52,22 @@ function eorSeed(){
 }
 let DB; try{DB=JSON.parse(localStorage.getItem(KEY));}catch(e){DB=null}
 if(!DB||DB.v!==2||!DB.c)DB=seed();
-if(!DB.sub)DB.sub={free:["geo"]};
 if(!DB.c.eor){DB.c.eor=eorSeed();try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}}
 const CD=id=>(DB.c[id]=Object.assign(blank(),DB.c[id]||{}));
 
 /* ---------- catálogo (mismo de Cursos H3L) ---------- */
 let CAT=null; const PROG={};
-const ST={role:"alumno",page:"inicio",cid:null,tab:"prog",menu:false,q:"",hq:"",modal:false};
+const ST={role:SES?SES.view||SES.role:"alumno",page:"inicio",cid:null,tab:"prog",menu:false,q:"",hq:"",modal:false};
+if(ST.role==="admin")ST.page="a_res";
+/* ---------- perfil y permisos ---------- */
+const learner=()=>["alumno","interna","inhouse"].includes(ST.role);
+const staff=()=>!learner();
+const isAdm=()=>ST.role==="admin";
+const ACC=()=>H3LA.access(PREVIEW?null:USER,ST.role);
+const canCourse=id=>H3LA.has(ACC(),id);
+const can=c=>H3LA.cap(ST.role,c);
+const NOPERM="Su perfil no tiene permiso para este cambio.";
 const meta=id=>CAT.courses.find(c=>c.id===id);
 const secOf=id=>CAT.sections.find(s=>s.courses.includes(id));
 const norm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
@@ -71,21 +84,27 @@ function setG(cid,sid,fn){const d=CD(cid);d.g[sid]=d.g[sid]||{tp:{},ex:null,fin:
 /* ---------- render ---------- */
 function render(){
   const root=$("#app");
-  root.innerHTML=`<div class="demo">Versión de prueba en Desarrollo · alumnos, notas y archivos son <b>datos de ejemplo</b> y se guardan solo en este navegador.</div>
+  if(!SES){INGRESO.mount(root);return}
+  if(!H3LA.session()){location.reload();return}
+  const real=SES.role==="admin", plan=!PREVIEW&&USER.plan;
+  root.innerHTML=`<div class="demo">Versión de prueba en Desarrollo · usuarios, alumnos, notas, pagos y archivos son <b>de ejemplo</b> y se guardan solo en este navegador.</div>
+  ${PREVIEW?`<div class="preview">Vista previa: así ve el campus el perfil <b>${H3LA.NAMES[ST.role]}</b>. <button data-act="unview">Volver a Administración</button></div>`:""}
   <header class="top"><div class="in"><img src="../LOGO_H3L.png" alt="H3L Global Energy"><div class="ttl"><b>Campus Virtual</b><small>Oil &amp; Gas · Transición energética · Ciencia de datos</small></div><div class="sp"></div>
-   <div class="seg" role="group" aria-label="Perfil de uso"><button data-act="role" data-v="alumno" aria-pressed="${ST.role==="alumno"}">Alumno</button><button data-act="role" data-v="docente" aria-pressed="${ST.role==="docente"}">Docente</button></div>
-   <div class="who"><b>${ST.role==="docente"?"Prof. Leandro Collell":"Alumno/a de ejemplo"}</b>${ST.role==="docente"?"Docente":"Legajo H3L-0001"}</div></div></header>
-  ${nav()}<main id="pg">${CAT?page():`<div class="empty">Cargando cursos…</div>`}</main>${ST.modal&&CAT?treeModal():""}
+   ${real?`<label class="asrole">Ver como <select id="asrole"><option value="">Administrador</option>${H3LA.ROLES.map(r=>`<option value="${r}" ${SES.view===r?"selected":""}>${H3LA.NAMES[r]}</option>`).join("")}</select></label>`:""}
+   <div class="who"><b>${esc(USER.name)}</b>${real&&!PREVIEW?"Administrador":H3LA.NAMES[ST.role]}</div><button class="btn g" data-act="logout">Salir</button></div></header>
+  ${nav(plan)}<main id="pg"${ST.page.startsWith("a_")?' class="wide"':""}>${CAT?page():`<div class="empty">Cargando cursos…</div>`}</main>${ST.modal&&CAT?treeModal():""}
   <footer>Campus Virtual H3L · desarrollado por H3L Global Energy (autor: Leandro Collell) · © 2026 H3L Global Energy S.R.L. · Escala de calificaciones 0–10, aprobación desde ${PASS}.</footer>`;
   if(CAT)ACT.sync();
 }
-function nav(){
-  const p=ST.page,items=ST.role==="alumno"?[["inicio","Inicio"],["perfil","Mi perfil y analítico"]]:[["inicio","Inicio"],["calif","Calificaciones"],["actividad","Seguimiento"]];
-  return `<nav class="nav" aria-label="Principal"><div class="in">
-   <button data-act="go" data-v="inicio" ${p==="inicio"&&!ST.menu?'aria-current="page"':""}>Inicio</button>
-   <div class="menuwrap"><button data-act="menu" aria-expanded="${ST.menu}" aria-haspopup="true">Cursos ▾</button>${ST.menu?`<div class="menu" role="menu"><input type="search" id="mq" placeholder="Buscar curso…" value="${esc(ST.q)}" autocomplete="off"><div id="ml">${menuList()}</div></div>`:""}</div>
-   ${items.slice(1).map(([k,l])=>`<button data-act="go" data-v="${k}" ${p===k&&!ST.menu?'aria-current="page"':""}>${l}</button>`).join("")}
-  </div></nav>`;
+function navItems(plan){
+  if(isAdm())return[...ADMIN.PAGES,["inicio","Campus"]];
+  if(staff())return[["inicio","Inicio"],["calif","Calificaciones"],["actividad","Seguimiento"]];
+  return[["inicio","Inicio"],["perfil","Mi perfil y analítico"],...(plan?[["plan",PLAN.name()]]:[])];
+}
+function nav(plan){
+  const p=ST.page,items=navItems(plan),btn=([k,l])=>`<button data-act="go" data-v="${k}" ${p===k&&!ST.menu?'aria-current="page"':""}>${l}</button>`;
+  const drop=`<div class="menuwrap"><button data-act="menu" aria-expanded="${ST.menu}" aria-haspopup="true">Cursos ▾</button>${ST.menu?`<div class="menu" role="menu"><input type="search" id="mq" placeholder="Buscar curso…" value="${esc(ST.q)}" autocomplete="off"><div id="ml">${menuList()}</div></div>`:""}</div>`;
+  return `<nav class="nav" aria-label="Principal"><div class="in">${btn(items[0])}${isAdm()?items.slice(1).map(btn).join("")+drop:drop+items.slice(1).map(btn).join("")}</div></nav>`;
 }
 const LV={b:"Básico",i:"Intermedio",a:"Avanzado"};
 const lvTxt=m=>(m.levels||[]).map(l=>LV[l]).filter(Boolean).join(" – ");
@@ -93,24 +112,28 @@ function menuList(){
   const q=norm(ST.q.trim());
   const out=CAT.sections.map(s=>{const l=s.courses.map(meta).filter(m=>m&&(!q||norm(m.title+" "+m.tag).includes(q)));
     if(!l.length)return"";
-    return `<div class="mh">${esc(s.title)}</div>${l.map(m=>`<button class="cl" role="menuitem" data-act="curso" data-v="${m.id}"><i class="dot" style="background:${esc(m.color)}"></i><span class="ct">${esc(m.title)}</span><span class="lv">${esc(lvTxt(m))}</span></button>`).join("")}`}).join("");
+    return `<div class="mh">${esc(s.title)}</div>${l.map(m=>`<button class="cl" role="menuitem" data-act="curso" data-v="${m.id}"><i class="dot" style="background:${esc(m.color)}"></i><span class="ct">${esc(m.title)}</span><span class="lv">${canCourse(m.id)?esc(lvTxt(m)):"Sin acceso"}</span></button>`).join("")}`}).join("");
   return out||`<p class="mu sm" style="padding:8px">Sin resultados.</p>`;
 }
 function page(){
-  if(ST.page==="curso")return curso();
-  if(ST.page==="perfil")return perfil();
-  if(ST.page==="cert")return certPage();
-  if(ST.page==="calif")return califIndex();
-  if(ST.page==="actividad")return ACT.index(myCourses());
+  const p=ST.page;
+  if(p.startsWith("a_")&&isAdm())return ADMIN.page(p);
+  if(p==="curso")return curso();
+  if(p==="perfil"&&learner())return perfil();
+  if(p==="cert"&&learner())return certPage();
+  if(p==="plan"&&learner())return PLAN.page();
+  if(p==="calif"&&staff())return califIndex();
+  if(p==="actividad"&&staff())return ACT.index(myCourses());
   return inicio();
 }
 function myCourses(){
-  const ids=Object.keys(DB.c).filter(id=>meta(id)&&(ST.role==="docente"?hasData(id)&&(DB.c[id].prof||ACT.PROF)===ACT.PROF:(DB.c[id].enr||[]).includes(ME)));
-  return ids;
+  const a=ACC();
+  if(a==="*"||a==="+")return Object.keys(DB.c).filter(id=>meta(id)&&hasData(id)&&(staff()||enrolled(id)));
+  return a.filter(meta);
 }
 function courseCard(id){
   const m=meta(id),d=CD(id);let sub;
-  if(ST.role==="alumno"){const [c,k]=cond(id,ME);sub=`<span class="pill ${k}">${c}</span> <small>${esc(d.per)}</small>`}
+  if(learner()){const [c,k]=cond(id,ME);sub=`<span class="pill ${k}">${c}</span> <small>${esc(d.per)}</small>`}
   else sub=`<small>${d.enr.length} alumnos · ${esc(d.per)}</small>`;
   return `<button class="cc" style="--c:${esc(m.color)}" data-act="curso" data-v="${id}"><b>${esc(m.title)}</b>${sub}</button>`;
 }
@@ -127,18 +150,17 @@ const TREE=[
  {g:"Transición energética",sub:[{s:"Emisiones y metano",c:["gei"]},{s:"Captura y almacenamiento de CO₂",c:["alm"]}]},
  {g:"Ciencia de datos",sub:[{s:"Ciencia de datos e IA",c:["dat"]}]},
  {g:"HSE",sub:[{s:"Seguridad de procesos y control de pozos",c:["hse","spc"]}]}];
-const FREE_MAX=2, SUB_URL="../cursos/suscripcion.html";
 function treeOf(){const out=TREE.map(g=>({g:g.g,sub:g.sub.map(x=>({s:x.s,c:x.c.filter(id=>meta(id))}))}));
   const seen=new Set(TREE.flatMap(g=>g.sub.flatMap(x=>x.c)));const rest=CAT.courses.map(c=>c.id).filter(id=>!seen.has(id));
   if(rest.length)out.push({g:"Otros",sub:[{s:"Otros cursos",c:rest}]});return out}
 function groupOf(id){for(const g of treeOf())for(const x of g.sub)if(x.c.includes(id))return g.g+" "+x.s;return""}
 const enrolled=id=>!!(DB.c[id]&&(DB.c[id].enr||[]).includes(ME));
-const freeLeft=()=>Math.max(0,FREE_MAX-DB.sub.free.length);
+const subLink=id=>`suscripcion/?tipo=individual&c=${encodeURIComponent(id)}`;
 function addBtn(m){
-  if(ST.role==="docente")return `<button class="btn g" data-act="curso" data-v="${m.id}">Ver curso</button>`;
-  if(enrolled(m.id))return `<span class="pill p-ok">Inscripto/a</span> <button class="btn g" data-act="curso" data-v="${m.id}">Ver curso</button>`;
-  if(freeLeft()>0)return `<button class="btn" data-act="addfree" data-v="${m.id}"><span class="al">Añadir curso</span> · Free</button>`;
-  return `<a class="btn" style="text-decoration:none;display:inline-block" href="${SUB_URL}" target="_blank" rel="noopener noreferrer"><span class="al">Añadir curso</span> · Acceda con suscripción</a>`;
+  if(canCourse(m.id))return `${learner()?`<span class="pill p-ok">Habilitado</span> `:""}<button class="btn g" data-act="curso" data-v="${m.id}">Ver curso</button>`;
+  if(PLAN.inPool(m.id))return `<button class="btn" data-act="go" data-v="plan">Elegir en Mi convenio</button>`;
+  if(ST.role==="alumno")return `<a class="btn lk" href="${subLink(m.id)}">Suscribirse</a>`;
+  return `<span class="pill p-off">Sin acceso</span>`;
 }
 function results(){
   const q=norm(ST.hq.trim());
@@ -153,26 +175,32 @@ function treeModal(){
    <div class="db tree2">${treeOf().map((g,i)=>`<details ${i===0?"open":""}><summary class="g1">${esc(g.g)} <span class="cnt">${(n=>n+" "+(n===1?"curso":"cursos"))(g.sub.reduce((a,x)=>a+x.c.length,0))}</span></summary>${g.sub.map(x=>`<details class="sb"><summary class="g2">${esc(x.s)} <span class="cnt">${x.c.length}</span></summary>${x.c.map(id=>{const m=meta(id);return `<div class="lf"><i class="dot" style="background:${esc(m.color)}"></i><span class="ct">${esc(m.title)}<small>${esc(lvTxt(m))}</small></span><button class="btn g" data-act="curso" data-v="${id}">Ver curso</button></div>`}).join("")}</details>`).join("")}</details>`).join("")}</div></div></div>`;
 }
 function inicio(){
-  const mine=myCourses();
-  return `<h1>${ST.role==="alumno"?"Mis cursos":"Cursos a mi cargo"}</h1>
-  <p class="mu">${ST.role==="alumno"?"Cursos en los que está inscripto/a.":"Cursos con alumnos inscriptos."}</p>
-  ${mine.length?`<div class="grid">${mine.map(courseCard).join("")}</div>`:`<div class="empty">Todavía no hay cursos para mostrar.</div>`}
-  <h2>Suscríbase a cursos H3L</h2>
-  <p class="mu sm" style="margin-top:-6px">${ST.role==="alumno"?`Tiene <b>${freeLeft()}</b> de ${FREE_MAX} cursos gratis disponibles; los demás se habilitan con suscripción. `:""}Busque por nombre o tema, o explore todos los cursos.</p>
+  const mine=myCourses(),own=ST.role==="docente";
+  const interna=canCourse(H3LA.INTERNA);
+  return `<h1>${learner()?"Mis cursos":own?"Cursos a mi cargo":"Cursos del campus"}</h1>
+  <p class="mu">${learner()?"Cursos habilitados para su usuario.":own?"Cursos asignados por el administrador.":"Cursos con alumnos inscriptos."}</p>
+  ${PLAN.banner()}
+  ${interna?`<div class="card"><b>Capacitación Interna H3L</b><p class="mu sm" style="margin:4px 0 10px">Productos, video de propuesta y curso CBAM para partners.</p><a class="btn lk" href="acceso/">Abrir la capacitación</a></div>`:""}
+  ${mine.length?`<div class="grid">${mine.map(courseCard).join("")}</div>`:interna?"":`<div class="empty">Todavía no tiene cursos habilitados. Los habilita el administrador.</div>`}
+  <h2>${ST.role==="alumno"?"Suscríbase a cursos H3L":"Catálogo de cursos"}</h2>
+  <p class="mu sm" style="margin-top:-6px">Busque por nombre o tema, o explore todos los cursos.</p>
   <div class="bar"><input type="search" id="hq" placeholder="Buscar curso por palabra…" value="${esc(ST.hq)}" autocomplete="off"> <button class="btn g" data-act="openmodal">Ver cursos</button></div>
   <div id="cg">${results()}</div>
-  <h2>Clase piloto</h2><div class="card"><b>Ingeniería de Reservorios · Balance de materiales</b><p class="mu sm" style="margin:4px 0 10px">Modelo piloto con video de la clase, actividad guiada, evaluación y asistencia.</p><a class="btn g" style="text-decoration:none;display:inline-block" href="piloto-reservorios/">Abrir clase piloto</a></div>`;
+  ${canCourse("res")?`<h2>Clase piloto</h2><div class="card"><b>Ingeniería de Reservorios · Balance de materiales</b><p class="mu sm" style="margin:4px 0 10px">Modelo piloto con video de la clase, actividad guiada, evaluación y asistencia.</p><a class="btn g lk" href="piloto-reservorios/">Abrir clase piloto</a></div>`:""}`;
 }
 
 /* ---------- curso ---------- */
 const TABS=[["prog","Programa"],["mat","Materiales"],["asis","Asistencia"],["cal","Calificaciones"],["foro","Foro"]];
 function curso(){
   const id=ST.cid,m=meta(id),s=secOf(id),d=CD(id);
+  if(!canCourse(id))return `<div class="crumb"><button data-act="go" data-v="inicio">Inicio</button> › ${esc(s?s.title:"")}</div>
+  <h1>${esc(m.title)}</h1><p class="mu">${esc(m.short)}</p><div class="card"><b>No tiene acceso a este curso</b><p class="mu sm" style="margin:4px 0 10px">El acceso lo habilita el administrador.</p>${addBtn(m)}</div>`;
+  if(ST.tab==="act"&&learner())ST.tab="prog";
   return `<div class="crumb"><button data-act="go" data-v="inicio">Inicio</button> › ${esc(s?s.title:"")}</div>
   <h1>${esc(m.title)}</h1><p class="mu" style="margin:0">${esc(m.short)}</p>
   <p class="sm mu" style="margin:6px 0 0"><span class="pill p-i">${esc(m.tag)}</span> &nbsp;${esc(d.per)} · ${d.enr.length} alumnos</p>
-  ${ST.role==="alumno"&&d.enr.includes(ME)?`<p class="sm mu trk">Su actividad en esta materia (ingresos, secciones, materiales y tiempo de uso) queda registrada y su docente puede consultarla.</p>`:""}
-  <div class="tabs" role="tablist">${(ST.role==="docente"?[...TABS,["act","Seguimiento"]]:TABS).map(([k,l])=>`<button role="tab" data-act="tab" data-v="${k}" aria-selected="${ST.tab===k}">${l}</button>`).join("")}</div>
+  ${learner()&&d.enr.includes(ME)?`<p class="sm mu trk">Su actividad en esta materia (ingresos, secciones, materiales y tiempo de uso) queda registrada y su docente puede consultarla.</p>`:""}
+  <div class="tabs" role="tablist">${(staff()?[...TABS,["act","Seguimiento"]]:TABS).map(([k,l])=>`<button role="tab" data-act="tab" data-v="${k}" aria-selected="${ST.tab===k}">${l}</button>`).join("")}</div>
   ${({prog:tProg,mat:tMat,asis:tAsis,cal:tCal,foro:tForo,act:()=>ACT.tab(id)})[ST.tab]()}`;
 }
 function tProg(){
@@ -192,18 +220,20 @@ function loadProg(id){PROG[id]=null;
 const vis=m=>m.vis||(m.desde&&m.desde<=TODAY);
 function estado(m){if(m.vis)return["Visible para alumnos","p-ok"];if(m.desde)return m.desde<=TODAY?["Visible (programado)","p-ok"]:["Programado: "+m.desde,"p-sch"];return["Oculto","p-off"]}
 function tMat(){
-  const d=CD(ST.cid),doc=ST.role==="docente",list=doc?d.mat:d.mat.filter(vis);
+  const d=CD(ST.cid),doc=staff(),ed=can("materiales"),list=doc?d.mat:d.mat.filter(vis);
   let h="";
+  const readonly=`<p class="mu sm">Consulta: la publicación de materiales la habilita el administrador.</p>`;
   if(doc){const v=d.mat.filter(vis).length;
     h+=`<div class="kpis"><div class="kpi"><b>${d.mat.length}</b><small>archivos</small></div><div class="kpi"><b>${v}</b><small>visibles para alumnos</small></div><div class="kpi"><b>${d.mat.length-v}</b><small>ocultos o programados</small></div></div>
-    <div class="drop" id="drop">Arrastre archivos aquí o <label class="btn g" style="cursor:pointer">Elegir archivo<input type="file" id="file" multiple hidden></label>
-    <div class="mu sm" style="margin-top:8px">Los archivos nuevos quedan <b>ocultos</b> hasta que usted los habilite. En esta versión de prueba solo se guarda nombre y tamaño.</div></div>`}
+    ${ed?`<div class="drop" id="drop">Arrastre archivos aquí o <label class="btn g" style="cursor:pointer">Elegir archivo<input type="file" id="file" multiple hidden></label>
+    <div class="mu sm" style="margin-top:8px">Los archivos nuevos quedan <b>ocultos</b> hasta que usted los habilite. En esta versión de prueba solo se guarda nombre y tamaño.</div></div>`:readonly}`}
   if(!list.length)return h+`<div class="empty">${doc?"Todavía no hay materiales cargados.":"El docente aún no habilitó materiales."}</div>`;
   [...new Set(list.map(m=>m.mod))].forEach(mod=>{
     h+=`<div class="mod"><h4>${esc(mod)}</h4>`;
     list.filter(m=>m.mod===mod).forEach(m=>{const [et,ek]=estado(m);
       h+=`<div class="row ${doc&&!vis(m)?"off":""}"><div class="ext">${esc(m.ext)}</div><div class="m"><b>${esc(m.t)}</b><small>${esc(m.file)} · ${size(m.kb)}</small></div>`;
-      if(doc)h+=`<div class="ctl"><span class="pill ${ek}">${et}</span>
+      if(doc&&!ed)h+=`<div class="ctl"><span class="pill ${ek}">${et}</span><button class="btn g" data-act="mopen" data-v="${m.id}">Ver</button></div>`;
+      else if(doc)h+=`<div class="ctl"><span class="pill ${ek}">${et}</span>
         <label class="t">Visible <button class="sw" role="switch" aria-checked="${m.vis}" data-act="mvis" data-v="${m.id}"></button></label>
         <label class="t">Desde <input type="date" value="${esc(m.desde)}" data-f="mdesde" data-v="${m.id}" ${m.vis?"disabled":""}></label>
         <label class="t"><input type="checkbox" ${m.dl?"checked":""} data-f="mdl" data-v="${m.id}"> Descargable</label>
@@ -222,18 +252,19 @@ function addFiles(files){
 
 /* asistencia */
 function tAsis(){
-  const d=CD(ST.cid),doc=ST.role==="docente";
+  const d=CD(ST.cid),doc=staff(),ea=can("asistencia"),ec=can("clases");
   if(!d.cls.length&&!doc)return `<div class="empty">Todavía no hay clases registradas.</div>`;
   let h=`<p class="mu sm">Cada clase es <b>Virtual</b> o <b>Presencial</b>. El video de la clase del docente existe solo en las virtuales y lo habilita el docente.</p>`;
   if(doc&&!d.enr.length)return h+`<div class="empty">Sin alumnos inscriptos.</div>`;
   d.cls.forEach(c=>{
     h+=`<div class="row"><div class="ext">${esc(c.f.slice(8))}/${esc(c.f.slice(5,7))}</div><div class="m"><b>${esc(c.t)}</b><small>${esc(c.f)} · ${c.mod}${c.mod==="Virtual"?" · puede ser grabada por el docente":""}</small></div>`;
-    if(doc)h+=`<div class="ctl"><select data-f="cmod" data-v="${c.id}"><option ${c.mod==="Virtual"?"selected":""}>Virtual</option><option ${c.mod==="Presencial"?"selected":""}>Presencial</option></select><span class="vcol">${c.mod==="Virtual"?`<label class="t">Video visible <button class="sw" role="switch" aria-checked="${c.vis}" data-act="cvis" data-v="${c.id}"></button></label>`:`<span class="mu sm">Sin video</span>`}</span></div>`;
+    if(doc&&!ec)h+=`<div class="ctl"><span class="pill p-i">${c.mod}</span>${c.mod==="Virtual"?`<span class="pill ${c.vis?"p-ok":"p-off"}">${c.vis?"Video visible":"Video oculto"}</span>`:""}</div>`;
+    else if(doc)h+=`<div class="ctl"><select data-f="cmod" data-v="${c.id}"><option ${c.mod==="Virtual"?"selected":""}>Virtual</option><option ${c.mod==="Presencial"?"selected":""}>Presencial</option></select><span class="vcol">${c.mod==="Virtual"?`<label class="t">Video visible <button class="sw" role="switch" aria-checked="${c.vis}" data-act="cvis" data-v="${c.id}"></button></label>`:`<span class="mu sm">Sin video</span>`}</span></div>`;
     else{const v=c.asis[ME];h+=`<div class="ctl"><span class="pill ${v==="P"?"p-ok":v==="A"?"p-off":v==="J"?"p-i":"p-sch"}">${v==="P"?"Presente":v==="A"?"Ausente":v==="J"?"Justificada":"Sin registrar"}</span>${c.mod==="Virtual"?(c.link?`<a class="btn" style="text-decoration:none" href="${esc(c.link)}" target="_blank" rel="noopener noreferrer" data-act="join" data-v="${c.id}">Unirse a la clase virtual</a>`:`<span class="mu sm">Enlace a confirmar</span>`):""}${c.mod==="Virtual"&&c.vis?`<button class="btn g" data-act="cdown" data-v="${c.id}">Descargar video de la clase</button>`:""}</div>`}
-    if(doc&&c.mod==="Virtual")h+=virtualPanel(c);
+    if(doc&&ec&&c.mod==="Virtual")h+=virtualPanel(c);
     h+=`</div>`});
   if(doc&&d.cls.length)h+=`<h3>Registro de asistencia</h3><div class="tw"><table><tr><th>Alumno</th>${d.cls.map(c=>`<th class="n">${esc(c.f.slice(5))}</th>`).join("")}<th class="n">%</th></tr>`+
-    d.enr.map(s=>`<tr><td>${esc(stName(s))}</td>${d.cls.map(c=>`<td class="n"><select data-f="att" data-c="${c.id}" data-s="${s}"><option value="">—</option>${["P","A","J"].map(o=>`<option ${c.asis[s]===o?"selected":""}>${o}</option>`).join("")}</select></td>`).join("")}<td class="n">${attPct(ST.cid,s)??"—"}${attPct(ST.cid,s)!=null?" %":""}</td></tr>`).join("")+`</table></div><p class="mu sm">P = presente · A = ausente · J = justificada (no cuenta).</p>`;
+    d.enr.map(s=>`<tr><td>${esc(stName(s))}</td>${d.cls.map(c=>!ea?`<td class="n">${esc(c.asis[s]||"—")}</td>`:`<td class="n"><select data-f="att" data-c="${c.id}" data-s="${s}" aria-label="Asistencia"><option value="">—</option>${["P","A","J"].map(o=>`<option ${c.asis[s]===o?"selected":""}>${o}</option>`).join("")}</select></td>`).join("")}<td class="n">${attPct(ST.cid,s)??"—"}${attPct(ST.cid,s)!=null?" %":""}</td></tr>`).join("")+`</table></div><p class="mu sm">P = presente · A = ausente · J = justificada (no cuenta).</p>`;
   if(!doc){const a=attPct(ST.cid,ME);h+=`<p class="mu sm">Asistencia acumulada: <b>${a==null?"—":a+" %"}</b></p>`}
   return h;
 }
@@ -281,7 +312,7 @@ const stName=id=>(STUDENTS.find(s=>s.id===id)||{n:id}).n;
 /* calificaciones */
 function tCal(){
   const id=ST.cid,d=CD(id);
-  if(ST.role==="alumno"){
+  if(learner()){
     if(!d.enr.includes(ME))return `<div class="empty">No está inscripto/a en este curso.</div>`;
     const gr=d.g[ME]||{tp:{}},[c,k]=cond(id,ME);
     return `<div class="card"><div class="tw" style="border:0"><table><tr><th>Concepto</th><th class="n">Nota</th></tr>
@@ -292,40 +323,41 @@ function tCal(){
       <p style="margin:10px 0 0">Condición: <span class="pill ${k}">${c}</span> ${c==="Aprobado"?`<button class="btn g" data-act="cert" data-v="${id}" style="margin-left:8px;padding:4px 12px;font-size:13px">Ver certificado de aprobación</button>`:""}</p></div>
       <p class="mu sm">Todas sus calificaciones figuran en <button class="btn g" data-act="go" data-v="perfil" style="padding:3px 10px;font-size:13px">Mi perfil y analítico</button></p>`;
   }
-  if(!d.enr.length)return `<div class="empty">Este curso no tiene alumnos inscriptos en la versión de prueba.<p><button class="btn" data-act="enroll">Inscribir alumnos de ejemplo</button></p></div>`;
+  if(!d.enr.length)return `<div class="empty">Este curso no tiene alumnos inscriptos en la versión de prueba.${isAdm()?`<p><button class="btn" data-act="enroll">Inscribir alumnos de ejemplo</button></p>`:""}</div>`;
+  const ed=can("calificar"),ro=ed?"":"disabled";
   return `<div class="noprint" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
-    <button class="btn g" data-act="addtp">+ Agregar TP</button>
+    ${ed?`<button class="btn g" data-act="addtp">+ Agregar TP</button>
     <label class="t">Peso de TPs en la nota final <input type="number" min="0" max="100" value="${d.wTP}" data-f="wtp" style="width:64px"> %</label>
-    <button class="btn" data-act="calcfin">Calcular notas finales</button><div class="sp" style="flex:1"></div>
+    <button class="btn" data-act="calcfin">Calcular notas finales</button>`:`<span class="mu sm">Consulta: la carga de notas la habilita el administrador.</span>`}<div class="sp" style="flex:1"></div>
     <button class="btn g" data-act="csv">Exportar CSV</button></div>
-  <div class="tw"><table><tr><th>Alumno</th>${d.tps.map(t=>`<th class="n">${esc(t)}<button class="x" title="Quitar ${esc(t)}" data-act="deltp" data-v="${esc(t)}">×</button></th>`).join("")}<th class="n">Prom. TPs</th><th class="n">Examen</th><th class="n">Nota final</th><th>Condición</th></tr>`+
+  <div class="tw"><table><tr><th>Alumno</th>${d.tps.map(t=>`<th class="n">${esc(t)}${ed?`<button class="x" title="Quitar ${esc(t)}" data-act="deltp" data-v="${esc(t)}">×</button>`:""}</th>`).join("")}<th class="n">Prom. TPs</th><th class="n">Examen</th><th class="n">Nota final</th><th>Condición</th></tr>`+
    d.enr.map(s=>{const gr=d.g[s]||{tp:{}},[c,k]=cond(id,s),sg=suggested(id,s);
-    return `<tr><td>${esc(stName(s))}</td>${d.tps.map(t=>`<td class="n"><input type="number" min="0" max="10" step="0.5" value="${(gr.tp||{})[t]??""}" data-f="tp" data-s="${s}" data-t="${esc(t)}"></td>`).join("")}
-     <td class="n">${f1(tpAvg(id,s))}</td><td class="n"><input type="number" min="0" max="10" step="0.5" value="${gr.ex??""}" data-f="ex" data-s="${s}"></td>
-     <td class="n fin"><input type="number" min="0" max="10" step="0.5" value="${gr.fin??""}" data-f="fin" data-s="${s}">${sg!=null&&gr.fin==null?`<div class="sug">sugerida ${f1(sg)}</div>`:""}</td><td><span class="pill ${k}">${c}</span></td></tr>`}).join("")+`</table></div>
+    return `<tr><td>${esc(stName(s))}</td>${d.tps.map(t=>`<td class="n"><input type="number" min="0" max="10" step="0.5" value="${(gr.tp||{})[t]??""}" data-f="tp" data-s="${s}" data-t="${esc(t)}" ${ro}></td>`).join("")}
+     <td class="n">${f1(tpAvg(id,s))}</td><td class="n"><input type="number" min="0" max="10" step="0.5" value="${gr.ex??""}" data-f="ex" data-s="${s}" ${ro}></td>
+     <td class="n fin"><input type="number" min="0" max="10" step="0.5" value="${gr.fin??""}" data-f="fin" data-s="${s}" ${ro}>${sg!=null&&gr.fin==null?`<div class="sug">sugerida ${f1(sg)}</div>`:""}</td><td><span class="pill ${k}">${c}</span></td></tr>`}).join("")+`</table></div>
   <p class="mu sm">Cada TP admite una nota de 0 a 10; puede agregar o quitar TPs. La nota final se puede cargar a mano o calcular (promedio de TPs × peso + examen × resto). Aprobación desde ${PASS}.</p>`;
 }
 function califIndex(){
   const ids=myCourses();
-  return `<h1>Calificaciones</h1><p class="mu">Elija un curso para cargar TPs, examen y nota final.</p>${ids.length?`<div class="grid">${ids.map(id=>`<button class="cc" style="--c:${esc(meta(id).color)}" data-act="curso" data-v="${id}" data-tab="cal"><b>${esc(meta(id).title)}</b><small>${CD(id).enr.length} alumnos · ${esc(CD(id).per)}</small></button>`).join("")}</div>`:`<div class="empty">Sin cursos con alumnos. Abra un curso y use “Inscribir alumnos de ejemplo”.</div>`}`;
+  return `<h1>Calificaciones</h1><p class="mu">${can("calificar")?"Elija un curso para cargar TPs, examen y nota final.":"Elija un curso para consultar las notas."}</p>${ids.length?`<div class="grid">${ids.map(id=>`<button class="cc" style="--c:${esc(meta(id).color)}" data-act="curso" data-v="${id}" data-tab="cal"><b>${esc(meta(id).title)}</b><small>${CD(id).enr.length} alumnos · ${esc(CD(id).per)}</small></button>`).join("")}</div>`:`<div class="empty">No hay cursos asignados.</div>`}`;
 }
 
 /* foro */
 function tForo(){
   const d=CD(ST.cid);
   return (d.foro.length?d.foro.map(m=>`<div class="msg"><b>${esc(m.a)}</b> <small>· ${esc(m.d)}</small><div>${esc(m.t)}</div></div>`).join(""):`<div class="empty">Sin mensajes todavía.</div>`)+
-   `<div class="card" style="margin-top:12px"><textarea id="ft" rows="2" style="width:100%" placeholder="Escribir en el foro del curso…"></textarea><p style="margin:8px 0 0"><button class="btn" data-act="post">Publicar</button></p></div>`;
+   (can("foro")?`<div class="card" style="margin-top:12px"><textarea id="ft" rows="2" style="width:100%" placeholder="Escribir en el foro del curso…"></textarea><p style="margin:8px 0 0"><button class="btn" data-act="post">Publicar</button></p></div>`:`<p class="mu sm">La publicación en el foro la habilita el administrador.</p>`);
 }
 
 /* perfil y analítico */
 function perfil(){
-  const me=STUDENTS[0];
-  const rows=Object.keys(DB.c).filter(id=>meta(id)&&(DB.c[id].enr||[]).includes(ME)).map(id=>({id,d:CD(id),m:meta(id)})).sort((a,b)=>b.d.per.localeCompare(a.d.per));
+  const yo=me();
+  const rows=Object.keys(DB.c).filter(id=>meta(id)&&enrolled(id)&&canCourse(id)).map(id=>({id,d:CD(id),m:meta(id)})).sort((a,b)=>b.d.per.localeCompare(a.d.per));
   const fins=rows.map(r=>(r.d.g[ME]||{}).fin).filter(x=>x!=null),ap=fins.filter(x=>x>=PASS).length,enc=rows.length-fins.length;
   const prom=fins.length?fins.reduce((a,b)=>a+b,0)/fins.length:null;
   return `<h1>Mi perfil</h1>
-  <div class="card prof"><div class="av">${esc(me.n[0])}</div><div><b style="font:600 20px var(--serif)">${esc(me.n)}</b>
-   <div class="dl"><div><span>Legajo</span>${me.leg}</div><div><span>Correo (ejemplo)</span>${me.mail}</div><div><span>Ingreso</span>${me.ing}</div><div><span>Programa</span>Capacitación H3L</div></div></div></div>
+  <div class="card prof"><div class="av">${esc(yo.n[0])}</div><div><b style="font:600 20px var(--serif)">${esc(yo.n)}</b>
+   <div class="dl"><div><span>Legajo</span>${esc(yo.leg)}</div><div><span>Correo</span>${esc(yo.mail||"—")}</div><div><span>Ingreso</span>${esc(yo.ing||"—")}</div><div><span>Programa</span>Capacitación H3L</div></div></div></div>
   <div class="kpis"><div class="kpi"><b>${ap}</b><small>cursos aprobados</small></div><div class="kpi"><b>${enc}</b><small>en curso</small></div><div class="kpi"><b>${f1(prom)}</b><small>promedio general</small></div></div>
   <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:10px 0">Analítico de calificaciones</h2><div class="sp" style="flex:1"></div><span class="noprint"><button class="btn g" data-act="csvp">Descargar CSV</button> <button class="btn g" data-act="print">Imprimir</button></span></div>
   <div class="tw"><table class="an"><tr><th>Curso</th><th>Período</th><th>TPs</th><th class="n">Prom. TPs</th><th class="n">Examen</th><th class="n">Nota final</th><th>Condición</th><th class="noprint">Certificado</th></tr>`+
@@ -335,18 +367,18 @@ function perfil(){
 }
 
 /* certificado de aprobación */
-function certCode(id){let h=0;const t="H3L-0001|"+id;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))>>>0;return"H3L-EJ-"+h.toString(36).toUpperCase().padStart(7,"0")}
+function certCode(id){let h=0;const t=me().leg+"|"+id;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))>>>0;return"H3L-EJ-"+h.toString(36).toUpperCase().padStart(7,"0")}
 function fecha(iso){const[a,m,d]=iso.split("-");const M=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];return +d+" de "+M[+m-1]+" de "+a}
 function certPage(){
-  const id=ST.cid,m=meta(id),d=CD(id),gr=d.g[ME]||{},me=STUDENTS[0];
-  if(!m||gr.fin==null||gr.fin<PASS)return `<div class="empty">El certificado se emite solo para cursos aprobados.<p><button class="btn g" data-act="go" data-v="perfil">Volver al perfil</button></p></div>`;
+  const id=ST.cid,m=meta(id),d=CD(id),gr=d.g[ME]||{},yo=me();
+  if(!m||!canCourse(id)||gr.fin==null||gr.fin<PASS)return `<div class="empty">El certificado se emite solo para cursos aprobados.<p><button class="btn g" data-act="go" data-v="perfil">Volver al perfil</button></p></div>`;
   return `<div class="noprint" style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap"><button class="btn g" data-act="go" data-v="perfil">← Volver al analítico</button><button class="btn" data-act="print">Imprimir / Guardar como PDF</button></div>
   <section class="cert" aria-label="Certificado de aprobación"><div class="cin">
    <img src="../LOGO_H3L.png" alt="H3L Global Energy" class="clogo">
    <div class="ck">Campus Virtual H3L</div>
    <h1>Certificado de aprobación</h1>
    <p class="cl1">H3L Global Energy certifica que</p>
-   <p class="cn">${esc(me.n)}</p><p class="cs">Legajo ${esc(me.leg)}</p>
+   <p class="cn">${esc(yo.n)}</p><p class="cs">Legajo ${esc(yo.leg)}</p>
    <p class="cl1">aprobó el curso</p>
    <p class="cc2">${esc(m.title)}</p>
    <p class="cs">${esc(m.tag)} · Período ${esc(d.per)} · Nota final ${f1(gr.fin)} (escala 0–10, aprobación desde ${PASS})</p>
@@ -359,20 +391,23 @@ function dl(name,text){try{const a=document.createElement("a");a.href=URL.create
 const csvq=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
 
 /* ---------- eventos ---------- */
+/* cambios que requieren permiso del administrador */
+const NEED={mvis:"materiales",mdel:"materiales",cvis:"clases",rec:"clases",addtp:"calificar",deltp:"calificar",calcfin:"calificar",post:"foro",mdesde:"materiales",mdl:"materiales",clink:"clases",cmod:"clases",att:"asistencia",wtp:"calificar",tp:"calificar",ex:"calificar",fin:"calificar",file:"materiales"};
 document.addEventListener("click",e=>{
   const b=e.target.closest("[data-act]");
   if(!b){if(ST.menu&&!e.target.closest(".menuwrap")){ST.menu=false;render()}return}
   const a=b.dataset.act,v=b.dataset.v,d=ST.cid?CD(ST.cid):null;
+  if(NEED[a]&&!can(NEED[a])){toast(NOPERM);return}
   switch(a){
-   case"role":ST.role=v;if(v==="alumno"){if(ST.tab==="act")ST.tab="prog";if(ST.page==="actividad")ST.page="inicio"}ST.page=ST.page==="perfil"&&v==="docente"?"inicio":ST.page==="calif"&&v==="alumno"?"inicio":ST.page;ST.menu=false;break;
-   case"go":ST.page=v;ST.menu=false;if(v==="actividad")ACT.reset();break;
+   case"logout":H3LA.logout();location.href=location.pathname;return;
+   case"unview":H3LA.setView(null);location.href=location.pathname;return;
+   case"go":ST.menu=false;if(v.startsWith("a_")){ADMIN.open(v);break}ST.page=v;if(v==="actividad")ACT.reset();if(v==="plan")PLAN.reset();window.scrollTo(0,0);break;
    case"menu":ST.menu=!ST.menu;break;
-   case"curso":ACT.reset();ST.modal=false;ST.cid=v;ST.page="curso";ST.tab=b.dataset.tab==="act"&&ST.role!=="docente"?"prog":b.dataset.tab||"prog";ST.menu=false;ST.q="";window.scrollTo(0,0);break;
+   case"curso":ACT.reset();ST.modal=false;ST.cid=v;ST.page="curso";ST.tab=b.dataset.tab==="act"&&learner()?"prog":b.dataset.tab||"prog";ST.menu=false;ST.q="";window.scrollTo(0,0);break;
    case"tab":ST.tab=v;break;
    case"openmodal":ST.modal=true;break;
    case"closemodal":if(e.target.closest("[data-stop]")&&b.classList.contains("ov"))return;ST.modal=false;break;
    case"treeall":$$(".tree2 details").forEach(x=>{x.open=v==="1"});return;
-   case"addfree":{if(freeLeft()<1){render();return}const dd=CD(v);if(!dd.enr.includes(ME))dd.enr.push(ME);DB.sub.free.push(v);save();ACT.log(v,"alta","Curso gratuito",undefined,"prog");toast("Curso añadido a Mis cursos");break}
    case"mvis":{const m=d.mat.find(x=>x.id==v);m.vis=!m.vis;if(m.vis)m.desde="";save();break}
    case"mdel":d.mat=d.mat.filter(x=>x.id!=v);save();break;
    case"mopen":case"mdown":{const m=d.mat.find(x=>x.id==v);if(m)ACT.log(ST.cid,a==="mopen"?"mver":"mdl",m.t,m.id);toast(a==="mopen"?"En la versión definitiva se abre el visor del archivo.":"Descarga autorizada por el docente (versión definitiva).");return}
@@ -390,18 +425,20 @@ document.addEventListener("click",e=>{
    case"addtp":d.tps.push("TP"+(d.tps.length+1));save();break;
    case"deltp":if(d.tps.length<2){toast("Debe quedar al menos un TP");return}d.tps=d.tps.filter(t=>t!==v);save();break;
    case"calcfin":{let n=0;d.enr.forEach(s=>{const x=suggested(ST.cid,s);if(x!=null){setG(ST.cid,s,r=>{r.fin=x});n++}});toast(n?"Notas finales calculadas para "+n+" alumno/s":"Faltan TPs o examen para calcular");break}
-   case"enroll":d.enr=STUDENTS.map(s=>s.id);save();break;
-   case"post":{const t=$("#ft").value.trim();if(!t)return;d.foro.push({a:ST.role==="docente"?"Docente":"Alumno/a de ejemplo",t,d:TODAY});save();ACT.log(ST.cid,"foro",t.slice(0,80));break}
+   case"enroll":if(!isAdm())return;d.enr=["s1","s2","s3","s4","s5"];save();break;
+   case"post":{const t=$("#ft").value.trim();if(!t)return;d.foro.push({a:ST.role==="docente"?"Docente":USER.name,t,d:TODAY});save();ACT.log(ST.cid,"foro",t.slice(0,80));break}
    case"csv":{const h=["Alumno",...d.tps,"Prom. TPs","Examen","Nota final","Condición"];const r=d.enr.map(s=>{const gr=d.g[s]||{tp:{}};return [stName(s),...tpVals(ST.cid,s).map(x=>x??""),tpAvg(ST.cid,s)==null?"":f1(tpAvg(ST.cid,s)),gr.ex??"",gr.fin??"",cond(ST.cid,s)[0]]});dl("calificaciones_"+ST.cid+".csv",[h,...r].map(x=>x.map(csvq).join(";")).join("\n"));return}
-   case"csvp":{const h=["Curso","Período","TPs","Prom. TPs","Examen","Nota final","Condición"];const r=Object.keys(DB.c).filter(id=>meta(id)&&DB.c[id].enr.includes(ME)).map(id=>{const gr=CD(id).g[ME]||{tp:{}};return [meta(id).title,CD(id).per,CD(id).tps.map(t=>t+": "+f1((gr.tp||{})[t])).join(" | "),f1(tpAvg(id,ME)),f1(gr.ex),f1(gr.fin),cond(id,ME)[0]]});dl("analitico_H3L-0001.csv",[h,...r].map(x=>x.map(csvq).join(";")).join("\n"));return}
+   case"csvp":{const h=["Curso","Período","TPs","Prom. TPs","Examen","Nota final","Condición"];const r=Object.keys(DB.c).filter(id=>meta(id)&&enrolled(id)&&canCourse(id)).map(id=>{const gr=CD(id).g[ME]||{tp:{}};return [meta(id).title,CD(id).per,CD(id).tps.map(t=>t+": "+f1((gr.tp||{})[t])).join(" | "),f1(tpAvg(id,ME)),f1(gr.ex),f1(gr.fin),cond(id,ME)[0]]});dl("analitico_"+me().leg+".csv",[h,...r].map(x=>x.map(csvq).join(";")).join("\n"));return}
    case"print":window.print();return;
    case"cert":ST.cid=v;ST.page="cert";window.scrollTo(0,0);break;
   }
   render();
 });
 document.addEventListener("change",e=>{
+  if(e.target.id==="asrole"){H3LA.setView(e.target.value||null);location.href=location.pathname;return}
+  if(e.target.id==="file"){if(can("materiales"))addFiles(e.target.files);return}
   const t=e.target,f=t.dataset.f;if(!f)return;const d=ST.cid?CD(ST.cid):null;
-  if(t.id==="file"){addFiles(t.files);return}
+  if(NEED[f]&&!can(NEED[f])){toast(NOPERM);render();return}
   switch(f){
    case"mdesde":d.mat.find(x=>x.id==t.dataset.v).desde=t.value;save();break;
    case"mdl":d.mat.find(x=>x.id==t.dataset.v).dl=t.checked;save();return;
@@ -420,8 +457,30 @@ document.addEventListener("input",e=>{if(e.target.id==="mq"){ST.q=e.target.value
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&(ST.menu||ST.modal)){ST.menu=false;ST.modal=false;render()}});
 ["dragover","dragenter"].forEach(ev=>document.addEventListener(ev,e=>{const z=e.target.closest&&e.target.closest("#drop");if(z){e.preventDefault();z.classList.add("over")}}));
 document.addEventListener("dragleave",e=>{const z=e.target.closest&&e.target.closest("#drop");if(z)z.classList.remove("over")});
-document.addEventListener("drop",e=>{const z=e.target.closest&&e.target.closest("#drop");if(z){e.preventDefault();addFiles(e.dataTransfer.files)}});
+document.addEventListener("drop",e=>{const z=e.target.closest&&e.target.closest("#drop");if(z){e.preventDefault();if(can("materiales"))addFiles(e.dataTransfer.files)}});
 
 /* ---------- arranque ---------- */
+/* los alumnos quedan inscriptos en los cursos que el administrador les habilitó */
+function syncEnrol(){
+  const a=ACC();if(!learner()||PREVIEW||a==="*"||a==="+")return;
+  CAT.courses.forEach(({id})=>{
+    if(a.includes(id)){const d=CD(id);if(!d.enr.includes(ME))d.enr.push(ME)}
+    else if(ME.startsWith("u:")&&DB.c[id]&&!DB.c[id].g[ME])DB.c[id].enr=DB.c[id].enr.filter(x=>x!==ME);
+  });
+  save();
+}
+/* destino pedido antes de ingresar (?curso=, ?volver=) */
+function goTo(){
+  const q=new URLSearchParams(location.search),c=q.get("curso"),v=q.get("volver");
+  if(v==="acceso"&&canCourse(H3LA.INTERNA)){location.replace("acceso/");return}
+  if(v==="piloto"&&canCourse("res")){location.replace("piloto-reservorios/");return}
+  if(c&&meta(c)){ST.cid=c;ST.page="curso"}
+  else if(v)toast("Su perfil no tiene acceso a ese contenido.");
+  if(c||v||q.has("rol"))history.replaceState(null,"",location.pathname);
+}
 render();
-fetch("../cursos/data/catalog.json").then(r=>r.json()).then(j=>{CAT=j;render()}).catch(()=>{$("#pg").innerHTML='<div class="empty">No se pudo cargar el catálogo de Cursos H3L.</div>'});
+if(SES){
+  fetch("../cursos/data/catalog.json").then(r=>r.json()).then(j=>{CAT=j;window.H3L_IDS=[H3LA.INTERNA,...j.courses.map(c=>c.id)];syncEnrol();goTo();render()}).catch(()=>{$("#pg").innerHTML='<div class="empty">No se pudo cargar el catálogo de Cursos H3L.</div>'});
+  ["pointerdown","keydown"].forEach(ev=>document.addEventListener(ev,H3LA.touch,{passive:true,capture:true}));
+  setInterval(()=>{if(!H3LA.session())location.reload()},60e3);
+}

@@ -67,7 +67,7 @@ const ACT=(()=>{
   }
 
   /* ---------- captura (solo alumnos inscriptos) ---------- */
-  const tracked=cid=>ST.role==="alumno"&&cid&&DB.c[cid]&&(DB.c[cid].enr||[]).includes(ME);
+  const tracked=cid=>learner()&&!PREVIEW&&cid&&DB.c[cid]&&(DB.c[cid].enr||[]).includes(ME);
   function log(cid,code,detail,mid,sec){
     if(!tracked(cid))return null;
     all();const e={t:Date.now(),c:cid,s:ME,a:code,sec:sec||ST.tab,d:String(detail||"").slice(0,120),m:mid,sg:0};
@@ -223,7 +223,7 @@ const ACT=(()=>{
     ${F.log?rows.length?`<div class="tw"><table><tr><th>Fecha y hora</th><th>Acción</th><th>Detalle</th><th>Origen</th></tr>${rows.slice(0,F.more).map(e=>`<tr><td>${when(e.t)}</td><td>${esc(A[e.a]||e.a)}</td><td class="det">${esc(e.d)}</td><td><span class="pill ${e.ex?"p-i":"p-ok"}">${e.ex?"Ejemplo":"Registrado"}</span></td></tr>`).join("")}</table></div>${rows.length>F.more?`<p><button class="btn g" data-act="amore">Ver 50 más</button></p>`:""}`:`<div class="empty">Sin actividad registrada.</div>`:""}`;
   }
   function index(ids){
-    const h=`<h1>Seguimiento de alumnos</h1><p class="mu">${esc(PROF)} · materias a su cargo. Elija una para ver el total del curso o cada alumno.</p>`;
+    const h=`<h1>Seguimiento de alumnos</h1><p class="mu">${esc(USER.name)} · elija una materia para ver el total del curso o cada alumno.</p>`;
     if(!ids.length)return h+`<div class="empty">No tiene materias con alumnos inscriptos.</div>`;
     if(!need(ids))return h+wait(ids);
     const R=compute(ids,""),k=R.kpi;
@@ -317,6 +317,6 @@ const ACT=(()=>{
   ["pointerover","focusin","click"].forEach(ev=>document.addEventListener(ev,e=>tip(e.target.closest&&e.target.closest("[data-tip]"))));
   document.addEventListener("scroll",()=>tip(null),{passive:true,capture:true});
 
-  return{log,sync,tab,index,download,
+  return{log,sync,tab,index,download,need,pct:cid=>COURSE[cid]?progress(cid,ME,false).p:0,
     pickStudent(s){F.sid=s;F.more=25},more(){F.more+=50},toggleLog(){F.log=!F.log},reset(){F.sid="";F.log=false;F.more=25},PROF};
 })();

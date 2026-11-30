@@ -1,0 +1,32 @@
+/* Campus Virtual H3L · suscripción paso a paso. Autor: Leandro Collell. Complementa ingreso.css. */
+body{margin:0}
+.sx{flex:1;width:100%;max-width:1080px;margin:0 auto;padding:28px 24px 40px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:32px;align-items:start}
+.sx h1{font-size:28px;margin:0 0 4px}.sx h2{font:600 19px var(--head);margin:0 0 14px}
+.sx-sub{color:var(--mu);margin:0 0 20px}
+.sx-types{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--ln);border-radius:8px;overflow:hidden;margin-bottom:22px}
+.sx-type{display:block;padding:12px 14px;cursor:pointer;border-left:1px solid var(--ln)}.sx-type:first-child{border-left:0}
+.sx-type input{position:absolute;opacity:0;width:1px;height:1px}.sx-type b{display:block;font-size:14.5px}.sx-type small{display:block;font-size:12.5px;color:var(--mu);line-height:1.35}
+.sx-type:has(input:checked){background:#eef7f3;box-shadow:inset 0 -3px 0 var(--g)}.sx-type:focus-within{outline:3px solid #3a6bd0;outline-offset:-3px}
+.sx-steps{display:flex;list-style:none;margin:0 0 22px;padding:0;gap:6px}
+.sx-steps li{flex:1;font-size:12.5px;color:var(--mu);border-top:3px solid var(--ln);padding-top:8px;line-height:1.3}
+.sx-steps li.ok{border-color:var(--g);color:var(--n)}.sx-steps li.now{border-color:var(--n);color:var(--n);font-weight:700}
+.sx details{border:1px solid var(--ln);border-radius:8px;margin-bottom:8px;padding:0 14px}
+.sx summary{cursor:pointer;font-weight:600;padding:11px 0;display:flex;justify-content:space-between;gap:12px}.sx summary span{font-weight:400;color:var(--mu);font-size:13px}
+.sx-ck{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid #edf1f7;font-size:14px;cursor:pointer}
+.sx input[type=checkbox]{width:18px;height:18px;flex:none;margin:2px 0 0;accent-color:var(--g)}
+.sx-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}
+.sx label.f{display:block;font-weight:600;font-size:13.5px;margin-bottom:14px}.sx label.f .in,.sx label.f input,.sx label.f textarea,.sx label.f select{display:block;margin-top:5px}
+.sx label.f small{font-weight:400;color:var(--mu)}
+.sx .full{grid-column:1/-1}
+.sx table{width:100%;border-collapse:collapse;margin:0 0 14px}.sx td{padding:9px 0;border-bottom:1px solid var(--ln);vertical-align:top}.sx td.n{text-align:right;white-space:nowrap;padding-left:16px}
+.sx-terms{display:flex;gap:10px;align-items:flex-start;font-size:14px;margin:6px 0 0;cursor:pointer}
+.sx-box{background:var(--mist);border:1px solid var(--ln);border-radius:8px;padding:14px 18px;margin-bottom:14px}.sx-box p{margin:4px 0}
+.sx-sim{background:#fff7e6;border:1px solid #f0d9a8;color:#5c3f00}
+.sx-ok{background:#eef7f3;border-color:#9cc9b6}.sx-ref{font:700 26px var(--head);letter-spacing:.02em}
+.sx-nav{display:flex;justify-content:space-between;gap:12px;margin-top:20px}
+.sx-nav .lg-go{width:auto;padding:0 28px;margin-left:auto}
+.sx-sec{min-height:48px;border:1px solid #bcc7da;background:#fff;color:var(--n);border-radius:7px;font:600 14px var(--head);padding:0 20px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.sx aside{background:var(--mist);border:1px solid var(--ln);border-radius:10px;padding:18px 20px;position:sticky;top:16px}
+.sx aside h2{font-size:15px;margin:0 0 10px}.sx aside ul{margin:8px 0;padding-left:18px;font-size:13.5px}.sx aside p{margin:6px 0;font-size:13.5px;color:var(--mu)}
+.sx-total{font:700 22px var(--head);color:var(--n)!important}
+@media(max-width:899px){.sx{display:flex;flex-direction:column;align-items:stretch;padding:20px 16px 32px;gap:18px}.sx aside{position:static}.sx-types{grid-template-columns:repeat(2,minmax(0,1fr))}.sx-type:nth-child(3){border-left:0}.sx-type:nth-child(n+3){border-top:1px solid var(--ln)}.sx-grid{grid-template-columns:1fr}.sx-steps li span{display:none}.sx-steps li.now span{display:inline}.sx h1{font-size:23px}}
