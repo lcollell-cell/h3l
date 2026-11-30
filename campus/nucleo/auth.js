@@ -35,7 +35,12 @@
     const seed = w.H3L_SEED, got = read(CFG, null);
     if (!got || !Array.isArray(got.users)) { C = clone(seed); return C }
     if (got.rev !== seed.rev) {
-      seed.users.forEach(u => { const i = got.users.findIndex(x => x.id === u.id); if (i < 0) got.users.push(clone(u)) });
+      seed.users.forEach(u => {
+        const i = got.users.findIndex(x => x.id === u.id);
+        if (i < 0) got.users.push(clone(u));
+        /* cambio de usuario publicado en la semilla: solo si aquí sigue el anterior (no pisa ediciones del administrador) */
+        else if (u.was && got.users[i].user === u.was && !got.users.some(x => x.user === u.user)) got.users[i].user = u.user;
+      });
       got.rev = seed.rev; write(CFG, got);
     }
     C = got; return C;
