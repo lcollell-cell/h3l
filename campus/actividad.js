@@ -1,13 +1,13 @@
 "use strict";
-/* Registro de actividad de alumnos: captura, indicadores, histogramas y descarga en Excel por materia y docente.
+/* Seguimiento de alumnos: avance del curso en %, vista total o por alumno y descarga en Excel.
    Campus Virtual H3L · autor: Leandro Collell · versión de prueba (localStorage, sin backend).
    Se carga antes de campus.js y usa sus utilidades ($, esc, DB, CD, meta, ST) solo en tiempo de ejecución. */
 const ACT=(()=>{
-  const KEY="h3l_campus_act_v1", MAX=6000, PROF="Prof. Leandro Collell";
-  const INACT=7, LOW=0.5, GAP=30*60e3, IDLE=5*60e3;
+  const KEY="h3l_campus_act_v1", CURSOS="h3l-cursos-v1", MAX=6000, PROF="Prof. Leandro Collell";
+  const INACT=7, LAG=0.2, PASSQ=70, GAP=30*60e3, IDLE=5*60e3;
   const A={ing:"Ingreso a la materia",sec:"Vista de sección",mver:"Abrió material",mdl:"Descargó material",clase:"Ingresó a clase virtual",vdl:"Descargó video de clase",foro:"Publicó en el foro",cursar:"Abrió el curso en Cursos H3L",cert:"Vio su certificado",alta:"Se inscribió al curso"};
   const SEC={prog:"Programa",mat:"Materiales",asis:"Asistencia",cal:"Calificaciones",foro:"Foro",cert:"Certificado"};
-  const F={sid:"",per:"todo",from:"",to:"",more:25};
+  const F={sid:"",log:false,more:25};
   let EV=null, cur=null, curKey=null, mark=Date.now(), lastIn=Date.now();
 
   /* ---------- fechas ---------- */
@@ -23,7 +23,7 @@ const ACT=(()=>{
     return m[2]==="1"?[m[1]+"-03-16",m[1]+"-07-03"]:[m[1]+"-08-10",m[1]+"-12-04"]}
   const cutoff=cid=>{const e=term(CD(cid).per)[1],t=today();return e<t?e:t};
 
-  /* ---------- almacenamiento y datos de ejemplo ---------- */
+  /* ---------- registro y datos de ejemplo ---------- */
   function rng(str){let h=2166136261;for(const c of str)h=Math.imul(h^c.charCodeAt(0),16777619);
     return()=>{h=(h+0x6D2B79F5)|0;let t=Math.imul(h^(h>>>15),1|h);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296}}
   function sample(){
@@ -94,45 +94,67 @@ const ACT=(()=>{
   window.addEventListener("pagehide",accrue);
   ["pointerdown","pointermove","keydown","scroll","touchstart"].forEach(ev=>document.addEventListener(ev,()=>{lastIn=Date.now()},{passive:true,capture:true}));
 
-  /* ---------- cálculo (única fuente para pantalla y Excel) ---------- */
-  const median=l=>{if(!l.length)return 0;const s=[...l].sort((a,b)=>a-b),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
-  function range(cid,f){
-    const c=cutoff(cid);
-    if(f.per==="7"||f.per==="30")return[fromN(dayN(c)-(+f.per)+1),c];
-    if(f.per==="rango")return[f.from||"0000-01-01",f.to||"9999-12-31"];
-    return["0000-01-01","9999-12-31"];
+  /* ---------- avance del curso: mismo criterio que Cursos H3L (HC.progress) ---------- */
+  const COURSE={};
+  function need(ids){
+    const miss=ids.filter(id=>!COURSE[id]);
+    miss.filter(id=>COURSE[id]===undefined).forEach(id=>{COURSE[id]=null;
+      fetch("../cursos/data/"+encodeURIComponent(id)+".json").then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{COURSE[id]=j}).catch(()=>{COURSE[id]=false}).then(()=>render())});
+    return !miss.length;
   }
-  function compute(ids,f){
-    const courses=ids.map(cid=>{
-      const d=CD(cid),[from,to]=range(cid,f),ref=f.per==="rango"&&f.to&&f.to<cutoff(cid)?f.to:cutoff(cid);
-      const ev=all().filter(e=>e.c===cid&&d.enr.includes(e.s)).map(e=>Object.assign({day:iso(e.t)},e)).filter(e=>e.day>=from&&e.day<=to).sort((a,b)=>a.t-b.t);
-      const visible=d.mat.filter(vis),visIds=new Set(visible.map(m=>m.id));
-      const med=median(d.enr.map(s=>ev.filter(e=>e.s===s).length));
-      const students=d.enr.filter(s=>!f.sid||s===f.sid).map(sid=>{
-        const l=ev.filter(e=>e.s===sid),days=new Set(),mats=new Set();let ses=0,end=-Infinity;
-        l.forEach(e=>{e.fd=days.has(e.day)?0:1;days.add(e.day);e.ns=e.t-end>GAP?1:0;ses+=e.ns;end=Math.max(end,e.t+e.sg*1000);
-          e.nm=0;if((e.a==="mver"||e.a==="mdl")&&visIds.has(e.m)&&!mats.has(e.m)){e.nm=1;mats.add(e.m)}});
-        const n=l.length,last=n?l[n-1]:null,idle=n?Math.max(0,dayN(ref)-dayN(last.day)):null,low=Math.round(med*LOW*10)/10;
-        const estado=!n?"Sin ingresos":idle>=INACT?"Inactivo":n<low?"Baja actividad":"Al día";
-        const st=STUDENTS.find(s=>s.id===sid)||{};
-        return{cid,sid,leg:st.leg||sid,name:stName(sid),n,days:days.size,ses,min:l.reduce((a,e)=>a+e.sg,0)/60,mats:mats.size,
-          dl:l.filter(e=>e.a==="mdl").length,clase:l.filter(e=>e.a==="clase").length,foro:l.filter(e=>e.a==="foro").length,
-          att:attPct(cid,sid),tp:tpAvg(cid,sid),first:n?l[0].t:null,last:last?last.t:null,idle,low,ref,estado};
-      });
-      const sel=new Set(students.map(s=>s.sid));
-      return{id:cid,title:meta(cid)?meta(cid).title:cid,per:d.per,prof:d.prof||PROF,ref,nvis:visible.length,students,events:ev.filter(e=>sel.has(e.s))};
+  /* partes del curso en el orden en que se cursa */
+  function parts(j){
+    const l=[{t:"Presentación",les:["intro"]},...j.modules.map(m=>({t:m.title,les:m.lessons.map(x=>x.id),quiz:m.id})),{t:"Cierre",les:["outro"]},{t:"Examen final",les:[],exam:true}];
+    return l;
+  }
+  function progress(cid,sid,hasSample){
+    const P=parts(COURSE[cid]),d=CD(cid),total=P.reduce((a,p)=>a+p.les.length+(p.quiz||p.exam?1:0),0);
+    /* avance de ejemplo: los primeros ítems del curso hasta una proporción fija por alumno */
+    let target=0;
+    if(hasSample){const fin=(d.g[sid]||{}).fin,past=term(d.per)[1]<today();
+      target=past&&fin!=null?(fin>=PASS?1:.6):({s1:.55,s2:.88,s3:.2,s4:.72,s5:.38}[sid]||0)+(rng("av|"+cid+"|"+sid)()-.5)*.16;target=Math.max(0,Math.min(1,target))}
+    let left=Math.round(target*total);
+    /* lo que se hizo de verdad en Cursos H3L en este navegador */
+    let real=null;if(sid===ME)try{real=((JSON.parse(localStorage.getItem(CURSOS))||{}).c||{})[cid]||null}catch(e){}
+    let reg=0;
+    const take=r=>{const s=left>0;if(s)left--;if(r&&!s)reg++;return s||!!r};
+    const list=P.map(p=>{
+      const done=p.les.filter(id=>take(real&&real.l&&real.l[id]&&real.l[id].d)).length;
+      const evals=p.quiz||p.exam?1:0;
+      const ok=evals&&take(real&&(p.exam?real.e&&real.e.best>=PASSQ:real.q&&real.q[p.quiz]&&real.q[p.quiz].best>=PASSQ))?1:0;
+      return{t:p.t,done,les:p.les.length,ok,evals,p:(done+ok)/(p.les.length+evals)};
     });
-    const students=courses.flatMap(c=>c.students),events=courses.flatMap(c=>c.events).sort((a,b)=>a.t-b.t);
-    return{courses,students,events,kpi:kpis(courses,students,events)};
-  }
-  function kpis(courses,st,ev){
-    const withMat=courses.filter(c=>c.nvis),cov=withMat.flatMap(c=>c.students.map(s=>s.mats/c.nvis));
-    return{total:st.length,active:st.filter(s=>s.n).length,n:ev.length,perSt:st.length?ev.length/st.length:0,
-      min:st.reduce((a,s)=>a+s.min,0),cov:cov.length?cov.reduce((a,b)=>a+b,0)/cov.length:null,
-      foro:st.filter(s=>s.foro).length,alert:st.filter(s=>s.estado!=="Al día").length};
+    const sum=k=>list.reduce((a,x)=>a+x[k],0),done=sum("done"),les=sum("les"),ok=sum("ok"),evals=sum("evals");
+    return{parts:list,done,les,ok,evals,p:(done+ok)/(les+evals),origin:reg?(hasSample?"Ejemplo + registrado":"Registrado"):hasSample?"Ejemplo":real?"Registrado":"Sin datos"};
   }
 
-  /* ---------- histogramas ---------- */
+  /* ---------- cálculo (única fuente para pantalla y Excel) ---------- */
+  const avg=l=>l.length?l.reduce((a,b)=>a+b,0)/l.length:0;
+  function compute(ids,sid){
+    const courses=ids.map(cid=>{
+      const d=CD(cid),ref=cutoff(cid);
+      const ev=all().filter(e=>e.c===cid&&d.enr.includes(e.s)).map(e=>Object.assign({day:iso(e.t)},e)).sort((a,b)=>a.t-b.t);
+      const list=d.enr.map(s=>{
+        const l=ev.filter(e=>e.s===s),days=new Set();let ses=0,end=-Infinity;
+        l.forEach(e=>{e.fd=days.has(e.day)?0:1;days.add(e.day);e.ns=e.t-end>GAP?1:0;ses+=e.ns;end=Math.max(end,e.t+e.sg*1000)});
+        const last=l.length?l[l.length-1]:null,st=STUDENTS.find(x=>x.id===s)||{};
+        return{cid,sid:s,leg:st.leg||s,name:stName(s),pr:progress(cid,s,l.some(e=>e.ex)),n:l.length,ses,min:l.reduce((a,e)=>a+e.sg,0)/60,
+          att:attPct(cid,s),tp:tpAvg(cid,s),last:last?last.t:null,idle:last?Math.max(0,dayN(ref)-dayN(last.day)):null,ref};
+      });
+      const mean=avg(list.map(s=>s.pr.p));
+      list.forEach(s=>{s.mean=mean;s.estado=s.pr.p===1?"Completado":!s.n?"Sin ingresos":s.idle>=INACT?"Inactivo":s.pr.p<mean-LAG?"Atrasado":"Al día"});
+      const students=list.filter(s=>!sid||s.sid===sid),sel=new Set(students.map(s=>s.sid));
+      return{id:cid,title:meta(cid)?meta(cid).title:cid,per:d.per,prof:d.prof||PROF,ref,mean,students,events:ev.filter(e=>sel.has(e.s))};
+    });
+    const students=courses.flatMap(c=>c.students),events=courses.flatMap(c=>c.events).sort((a,b)=>a.t-b.t);
+    return{courses,students,events,kpi:kpis(students)};
+  }
+  const kpis=st=>({total:st.length,avg:avg(st.map(s=>s.pr.p)),done:st.filter(s=>s.estado==="Completado").length,
+    active:st.filter(s=>s.idle!=null&&s.idle<INACT).length,alert:st.filter(s=>s.estado!=="Al día"&&s.estado!=="Completado").length});
+  const modAvg=c=>c.students.length?c.students[0].pr.parts.map((p,i)=>({label:p.t,v:avg(c.students.map(s=>s.pr.parts[i].p))})):[];
+  const BANDS=[["0 %",p=>p===0],["≤25 %",p=>p>0&&p<=.25],["26–50 %",p=>p>.25&&p<=.5],["51–75 %",p=>p>.5&&p<=.75],["76–99 %",p=>p>.75&&p<1],["100 %",p=>p===1]];
+  const bandBins=st=>BANDS.map(([label,f])=>({label,v:st.filter(s=>f(s.pr.p)).length}));
+
   const MES=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
   function timeBins(ev){
     if(!ev.length)return{unit:"día",bins:[]};
@@ -145,164 +167,149 @@ const ACT=(()=>{
     bins.forEach(x=>{x.v=ev.filter(e=>e.day>=x.from&&e.day<=x.to).length});
     return{unit,bins};
   }
-  const hourBins=ev=>Array.from({length:24},(_,h)=>({h,label:p2(h),v:ev.filter(e=>new Date(e.t).getHours()===h).length}));
-  /* alumnos según cantidad: primera barra = 0, el resto en intervalos iguales */
-  function countBins(vals){
-    const max=Math.ceil(Math.max(0,...vals));let w=1;
-    for(const x of [1,2,5,10,20,25,50,100,200,250,500,1000,2000,5000]){w=x;if(max/x<=6)break}
-    const bins=[{lo:0,hi:0,label:"0",v:vals.filter(v=>v===0).length}];
-    for(let lo=0;lo<Math.max(max,1);lo+=w){const hi=lo+w;bins.push({lo,hi,label:w===1?String(hi):(lo?lo+1:">0")+"–"+hi,v:vals.filter(v=>v>lo&&v<=hi).length})}
-    return bins;
-  }
-  const typeBins=ev=>Object.entries(A).map(([k,l])=>({k,label:l,v:ev.filter(e=>e.a===k).length})).filter(x=>x.v).sort((a,b)=>b.v-a.v);
 
   /* ---------- pantalla ---------- */
   const nf=(n,d=0)=>n.toLocaleString("es-AR",{minimumFractionDigits:d,maximumFractionDigits:d});
-  const dur=m=>m>0&&m<1?Math.max(1,Math.round(m*60))+" s":m>=60?nf(Math.floor(m/60))+" h "+p2(Math.floor(m%60))+" min":nf(m,m&&m<10?1:0)+" min";
-  const PILL={"Al día":["p-ok","✓"],"Baja actividad":["p-sch","▲"],"Inactivo":["p-sch","▲"],"Sin ingresos":["p-off","✕"]};
+  const pc=p=>Math.round(p*100)+" %";
+  const dur=m=>m>0&&m<1?Math.max(1,Math.round(m*60))+" s":m>=60?nf(Math.floor(m/60))+" h "+p2(Math.floor(m%60))+" min":nf(m)+" min";
+  const PILL={"Completado":["p-ok","✓"],"Al día":["p-i","●"],"Atrasado":["p-sch","▲"],"Inactivo":["p-sch","▲"],"Sin ingresos":["p-off","✕"]};
   const pill=e=>`<span class="pill ${PILL[e][0]}"><span aria-hidden="true">${PILL[e][1]}</span> ${e}</span>`;
+  const bar=p=>`<div class="pb"><div role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(p*100)}" aria-label="Avance"><i style="width:${p*100}%"></i></div><b>${pc(p)}</b></div>`;
+  const kpi=(v,l,s)=>`<div class="kpi"><b>${v}</b><small>${l}</small>${s?`<small class="k2">${s}</small>`:""}</div>`;
   const nice=m=>{if(m<=4)return 4;const p=10**Math.floor(Math.log10(m));for(const k of [1,2,4,5,8,10])if(k*p>=m)return k*p;return 10*p};
-  function chart(title,sub,bins,o){
-    if(!bins.some(b=>b.v))return `<figure class="chart"><figcaption><b>${title}</b><small>${sub}</small></figcaption><p class="mu sm nodata">Sin datos en el período.</p></figure>`;
-    const top=nice(Math.max(...bins.map(b=>b.v))),every=Math.max(1,Math.ceil(bins.length/(o.ticks||8)));
-    return `<figure class="chart${bins.length>8?" dense":""}"><figcaption><b>${title}</b><small>${sub}</small></figcaption>
+  function chart(title,bins,o){
+    if(!bins.some(b=>b.v))return `<figure class="chart"><figcaption><b>${title}</b></figcaption><p class="mu sm nodata">Sin datos todavía.</p></figure>`;
+    const top=nice(Math.max(...bins.map(b=>b.v))),every=Math.max(1,Math.ceil(bins.length/7));
+    return `<figure class="chart${bins.length>8?" dense":""}"><figcaption><b>${title}</b></figcaption>
      <div class="plot"><div class="yax" aria-hidden="true"><span>${nf(top)}</span><span>${nf(top/2)}</span><span>0</span></div>
      <div class="area"><i class="gl" style="bottom:100%"></i><i class="gl" style="bottom:50%"></i>
-     ${bins.map(b=>{const tip=(o.tip?o.tip(b):b.label)+": "+nf(b.v)+" "+(b.v===1?o.one:o.many.toLowerCase());return `<div class="col" tabindex="0" data-tip="${esc(tip)}" aria-label="${esc(tip)}">${o.labels&&b.v?`<em style="bottom:${b.v/top*100}%">${nf(b.v)}</em>`:""}<span style="height:${b.v/top*100}%"></span></div>`}).join("")}</div></div>
+     ${bins.map(b=>{const tip=(o.tip?o.tip(b):b.label)+": "+nf(b.v)+" "+(b.v===1?o.one:o.many);return `<div class="col" tabindex="0" data-tip="${esc(tip)}" aria-label="${esc(tip)}">${o.labels&&b.v?`<em style="bottom:${b.v/top*100}%">${nf(b.v)}</em>`:""}<span style="height:${b.v/top*100}%"></span></div>`}).join("")}</div></div>
      <div class="xax" aria-hidden="true">${bins.map((b,i)=>`<span>${i%every===0?`<i>${esc(b.label)}</i>`:""}</span>`).join("")}</div>
-     <p class="axt">${o.x}</p>
-     <details><summary>Ver datos</summary><div class="tw"><table><tr><th>${o.x}</th><th class="n">${o.many}</th></tr>${bins.map(b=>`<tr><td>${esc(o.tip?o.tip(b):b.label)}</td><td class="n">${nf(b.v)}</td></tr>`).join("")}</table></div></details></figure>`;
+     <p class="axt">${o.x}</p></figure>`;
   }
-  function hbars(bins){
-    if(!bins.length)return `<figure class="chart wide"><figcaption><b>Interacciones por tipo</b></figcaption><p class="mu sm nodata">Sin datos en el período.</p></figure>`;
-    const m=Math.max(...bins.map(b=>b.v));
-    return `<figure class="chart wide"><figcaption><b>Interacciones por tipo</b><small>Qué hicieron los alumnos en el período</small></figcaption>${bins.map(b=>`<div class="hb"><span>${esc(b.label)}</span><div><i style="width:${b.v/m*100}%"></i></div><b>${nf(b.v)}</b></div>`).join("")}</figure>`;
-  }
-  const kpi=(v,l,s)=>`<div class="kpi"><b>${v}</b><small>${l}</small>${s?`<small class="k2">${s}</small>`:""}</div>`;
-  function filters(ids,single){
-    const sids=single?CD(ids[0]).enr:[];
-    return `<div class="fil noprint">${single?`<label class="t">Alumno <select data-af="sid"><option value="">Todos</option>${sids.map(s=>`<option value="${s}" ${F.sid===s?"selected":""}>${esc(stName(s))}</option>`).join("")}</select></label>`:""}
-     <label class="t">Período <select data-af="per">${[["todo","Todo el registro"],["30","Últimos 30 días"],["7","Últimos 7 días"],["rango","Entre fechas"]].map(([k,l])=>`<option value="${k}" ${F.per===k?"selected":""}>${l}</option>`).join("")}</select></label>
-     ${F.per==="rango"?`<label class="t">Desde <input type="date" data-af="from" value="${esc(F.from)}"></label><label class="t">Hasta <input type="date" data-af="to" value="${esc(F.to)}"></label>`:""}
-     <div class="sp"></div><button class="btn" data-act="axlsx" data-v="${single?ids[0]:""}">⤓ Descargar Excel${single?"":" (todas mis materias)"}</button></div>`;
-  }
-  const NOTE=`<p class="mu sm">Los eventos marcados <b>Ejemplo</b> son simulados para esta versión de prueba. Lo que haga en este navegador con el perfil <b>Alumno</b> se agrega como <b>Registrado</b>. El registro real de varios alumnos requiere el servidor de la versión definitiva.</p>`;
+  const modules=(title,rows)=>`<div class="card mods"><b class="ct2">${title}</b>${rows.map(r=>`<div class="mr"><span>${esc(r.label)}${r.sub?`<small>${r.sub}</small>`:""}</span>${bar(r.v)}</div>`).join("")}</div>`;
+  const timeChart=ev=>{const t=timeBins(ev);return chart("Actividad en el campus",t.bins,{one:"interacción",many:"interacciones",x:"Interacciones por "+t.unit,tip:b=>t.unit==="semana"?"Semana del "+dmy(b.from):t.unit==="mes"?b.label:dmy(b.from)})};
+  const when=t=>t?dmy(iso(t))+" "+hm(t):"—";
+  const note=ref=>`<p class="mu sm foot"><b>Avance</b>: lecciones vistas y evaluaciones aprobadas (desde ${PASSQ} %) sobre el total del curso, igual que en Cursos H3L. <b>Atrasado</b>: ${LAG*100} puntos o más por debajo del promedio. <b>Inactivo</b>: ${INACT} días o más sin entrar${ref?` (al ${dmy(ref)})`:""}.<br>Versión de prueba: incluye <b>datos de ejemplo</b>; lo que se haga en este navegador como Alumno también se suma.</p>`;
+  const xbtn=(cid,l)=>`<button class="btn" data-act="axlsx" data-v="${cid}">⤓ ${l}</button>`;
+  const failed=ids=>ids.some(id=>COURSE[id]===false);
+  const wait=ids=>`<div class="empty">${failed(ids)?"No se pudo cargar el programa del curso. Recargue la página.":"Calculando el avance…"}</div>`;
+
   function tab(cid){
-    if(!CD(cid).enr.length)return `<div class="empty">Sin alumnos inscriptos: no hay actividad para mostrar.</div>`;
-    if(F.sid&&!CD(cid).enr.includes(F.sid))F.sid="";
-    const f=Object.assign({},F),R=compute([cid],f),c=R.courses[0],k=R.kpi,t=timeBins(R.events);
-    const inter=countBins(R.students.map(s=>s.n)),mins=countBins(R.students.map(s=>Math.ceil(s.min)));
-    const rows=[...R.events].reverse();
-    return filters([cid],true)+NOTE+
-    `<div class="kpis k6">${kpi(`${k.active} de ${k.total}`,"alumnos con actividad")}${kpi(nf(k.n),"interacciones",nf(k.perSt,1)+" por alumno")}${kpi(dur(k.min),"tiempo activo estimado",k.total?dur(k.min/k.total)+" por alumno":"")}${kpi(k.cov==null?"—":Math.round(k.cov*100)+" %","cobertura de materiales",c.nvis?`promedio sobre ${c.nvis} visibles`:"sin materiales visibles")}${kpi(`${k.foro} de ${k.total}`,"publicaron en el foro")}${kpi(nf(k.alert),"alumnos para seguimiento","inactivos, baja actividad o sin ingresos")}</div>
-    <h3>Seguimiento por alumno</h3>
-    <div class="tw"><table class="seg-al"><tr><th>Alumno</th><th>Estado</th><th class="n">Interacc.</th><th class="n">Días activos</th><th class="n">Sesiones</th><th class="n">Tiempo</th><th class="n">Materiales</th><th class="n">Foro</th><th class="n">Asist.</th><th class="n">Prom. TPs</th><th>Último acceso</th></tr>
-    ${R.students.map(s=>`<tr><td><button class="lnk" data-act="asid" data-v="${F.sid?"":s.sid}" title="${F.sid?"Ver todos":"Ver solo este alumno"}">${esc(s.name)}</button></td><td>${pill(s.estado)}</td><td class="n">${s.n}</td><td class="n">${s.days}</td><td class="n">${s.ses}</td><td class="n">${dur(s.min)}</td><td class="n">${c.nvis?s.mats+" / "+c.nvis:"—"}</td><td class="n">${s.foro}</td><td class="n">${s.att==null?"—":s.att+" %"}</td><td class="n">${f1(s.tp)}</td><td>${s.last?dmy(iso(s.last))+" "+hm(s.last):"—"}</td></tr>`).join("")}</table></div>
-    <p class="mu sm">Fecha de corte: <b>${dmy(c.ref)}</b>. <b>Inactivo</b>: ${INACT} días o más sin actividad. <b>Baja actividad</b>: menos de la mitad de la mediana de interacciones de la materia.</p>
-    <h3>Histogramas</h3><div class="charts">
-    ${chart("Actividad en el tiempo",`Interacciones por ${t.unit}`,t.bins,{one:"interacción",many:"Interacciones",x:t.unit==="semana"?"Semana (inicio)":t.unit==="mes"?"Mes":"Día",ticks:7,tip:b=>t.unit==="semana"?"Semana del "+dmy(b.from):t.unit==="mes"?b.label:dmy(b.from)})}
-    ${chart("Franja horaria","Interacciones por hora del día",hourBins(R.events),{one:"interacción",many:"Interacciones",x:"Hora",ticks:12,tip:b=>b.label+":00–"+b.label+":59"})}
-    ${chart("Alumnos según interacciones","Cuántos alumnos caen en cada intervalo",inter,{one:"alumno",many:"Alumnos",x:"Interacciones",labels:true,ticks:8})}
-    ${chart("Alumnos según tiempo activo","Cuántos alumnos caen en cada intervalo",mins,{one:"alumno",many:"Alumnos",x:"Minutos",labels:true,ticks:8})}
-    ${hbars(typeBins(R.events))}</div>
-    <h3>Registro detallado <span class="mu sm">(${nf(rows.length)} eventos, del más reciente al más antiguo)</span></h3>
-    ${rows.length?`<div class="tw"><table><tr><th>Fecha y hora</th><th>Alumno</th><th>Acción</th><th>Detalle</th><th class="n">Tiempo</th><th>Origen</th></tr>${rows.slice(0,F.more).map(e=>`<tr><td>${dmy(e.day)} ${hm(e.t)}</td><td>${esc(stName(e.s))}</td><td>${esc(A[e.a]||e.a)}</td><td class="det">${esc(e.d)}</td><td class="n">${e.sg?dur(e.sg/60):"—"}</td><td><span class="pill ${e.ex?"p-i":"p-ok"}">${e.ex?"Ejemplo":"Registrado"}</span></td></tr>`).join("")}</table></div>${rows.length>F.more?`<p><button class="btn g" data-act="amore">Ver 50 más</button></p>`:""}`:`<div class="empty">No hay eventos en el período elegido.</div>`}
-    <p class="mu sm">El tiempo activo se cuenta con la pestaña visible y se pausa tras 5 minutos sin uso. Una sesión nueva empieza después de 30 minutos sin actividad.</p>`;
+    const d=CD(cid);
+    if(!d.enr.length)return `<div class="empty">Sin alumnos inscriptos: no hay actividad para mostrar.</div>`;
+    if(!need([cid]))return wait([cid]);
+    if(F.sid&&!d.enr.includes(F.sid))F.sid="";
+    const c=compute([cid],"").courses[0],s=F.sid&&c.students.find(x=>x.sid===F.sid);
+    const head=`<div class="fil noprint"><div class="seg" role="group" aria-label="Vista"><button data-act="asid" data-v="" aria-pressed="${!s}">Total del curso</button><button data-act="asid" data-v="${s?s.sid:d.enr[0]}" aria-pressed="${!!s}">Por alumno</button></div>
+      ${s?`<select data-af="sid" aria-label="Alumno">${d.enr.map(x=>`<option value="${x}" ${x===s.sid?"selected":""}>${esc(stName(x))}</option>`).join("")}</select>`:""}<div class="sp"></div>${xbtn(cid,"Descargar Excel")}</div>`;
+    return head+(s?one(c,s):total(c))+note(c.ref);
+  }
+  function total(c){
+    const k=kpis(c.students);
+    return `<div class="kpis k4">${kpi(pc(k.avg),"avance promedio del curso")}${kpi(`${k.done} de ${k.total}`,"completaron el curso")}${kpi(`${k.active} de ${k.total}`,c.ref<today()?"activos en la última semana de cursada":`activos en los últimos ${INACT} días`)}${kpi(nf(k.alert),"para seguimiento")}</div>
+    <div class="tw"><table class="seg-al"><tr><th>Alumno</th><th class="av-c">Avance</th><th>Estado</th><th>Último acceso</th><th class="n">Tiempo activo</th></tr>
+    ${c.students.map(s=>`<tr><td><button class="lnk" data-act="asid" data-v="${s.sid}" title="Ver detalle">${esc(s.name)}</button></td><td>${bar(s.pr.p)}</td><td>${pill(s.estado)}</td><td>${when(s.last)}</td><td class="n">${dur(s.min)}</td></tr>`).join("")}</table></div>
+    <div class="charts">${chart("Alumnos según avance",bandBins(c.students),{one:"alumno",many:"alumnos",x:"Avance del curso",labels:true})}${timeChart(c.events)}</div>
+    ${modules("Avance promedio por módulo",modAvg(c))}`;
+  }
+  function one(c,s){
+    const ev=c.events.filter(e=>e.s===s.sid),rows=[...ev].reverse(),diff=Math.round(s.pr.p*100)-Math.round(c.mean*100);
+    return `<div class="card hero"><div><b>${esc(s.name)}</b> ${pill(s.estado)}</div>${bar(s.pr.p)}<small class="mu">${diff===0?"Igual al promedio del curso":Math.abs(diff)+" puntos "+(diff>0?"por encima":"por debajo")+" del promedio del curso"} (${pc(c.mean)})</small></div>
+    <div class="kpis k4">${kpi(`${s.pr.done} de ${s.pr.les}`,"lecciones vistas")}${kpi(`${s.pr.ok} de ${s.pr.evals}`,"evaluaciones aprobadas")}${kpi(dur(s.min),"tiempo activo en el campus",s.ses+(s.ses===1?" ingreso":" ingresos"))}${kpi(s.last?dmy(iso(s.last)).slice(0,5):"—","último acceso",s.att==null?"":"asistencia "+s.att+" %")}</div>
+    ${modules("Avance por módulo",s.pr.parts.map(p=>({label:p.t,v:p.p,sub:[p.les?`${p.done} de ${p.les} ${p.les===1?"lección":"lecciones"}`:"",p.evals?(p.ok?"evaluación aprobada":"evaluación pendiente"):""].filter(Boolean).join(" · ")})))}
+    <div class="charts one">${timeChart(ev)}</div>
+    <p><button class="btn g" data-act="alog" aria-expanded="${F.log}">${F.log?"Ocultar":"Ver"} registro de actividad (${nf(rows.length)})</button></p>
+    ${F.log?rows.length?`<div class="tw"><table><tr><th>Fecha y hora</th><th>Acción</th><th>Detalle</th><th>Origen</th></tr>${rows.slice(0,F.more).map(e=>`<tr><td>${when(e.t)}</td><td>${esc(A[e.a]||e.a)}</td><td class="det">${esc(e.d)}</td><td><span class="pill ${e.ex?"p-i":"p-ok"}">${e.ex?"Ejemplo":"Registrado"}</span></td></tr>`).join("")}</table></div>${rows.length>F.more?`<p><button class="btn g" data-act="amore">Ver 50 más</button></p>`:""}`:`<div class="empty">Sin actividad registrada.</div>`:""}`;
   }
   function index(ids){
-    const f=Object.assign({},F,{sid:""}),R=compute(ids,f),k=R.kpi;
-    return `<h1>Actividad de alumnos</h1><p class="mu">${esc(PROF)} · materias a su cargo. Elija una para ver el detalle por alumno.</p>
-    ${ids.length?filters(ids,false)+NOTE+`<div class="kpis">${kpi(`${k.active} de ${k.total}`,"inscripciones con actividad")}${kpi(nf(k.n),"interacciones")}${kpi(dur(k.min),"tiempo activo estimado")}${kpi(nf(k.alert),"inscripciones para seguimiento")}</div>
-    <div class="grid">${R.courses.map(c=>{const al=c.students.filter(s=>s.estado!=="Al día").length;return `<button class="cc" style="--c:${esc(meta(c.id).color)}" data-act="curso" data-v="${c.id}" data-tab="act"><b>${esc(c.title)}</b><small>${esc(c.per)} · corte ${dmy(c.ref)}</small><small>${c.students.filter(s=>s.n).length} de ${c.students.length} alumnos con actividad · ${nf(c.events.length)} interacciones</small><small class="k3">${al?pill("Inactivo").replace("Inactivo",al+" para seguimiento"):pill("Al día")}</small></button>`}).join("")}</div>`:`<div class="empty">No tiene materias con alumnos inscriptos.</div>`}`;
+    const h=`<h1>Seguimiento de alumnos</h1><p class="mu">${esc(PROF)} · materias a su cargo. Elija una para ver el total del curso o cada alumno.</p>`;
+    if(!ids.length)return h+`<div class="empty">No tiene materias con alumnos inscriptos.</div>`;
+    if(!need(ids))return h+wait(ids);
+    const R=compute(ids,""),k=R.kpi;
+    return h+`<div class="fil noprint"><div class="sp"></div>${xbtn("","Descargar Excel (todas mis materias)")}</div>
+    <div class="kpis k4">${kpi(pc(k.avg),"avance promedio")}${kpi(`${k.done} de ${k.total}`,"inscripciones completas")}${kpi(`${k.active} de ${k.total}`,`activas en los últimos ${INACT} días`)}${kpi(nf(k.alert),"para seguimiento")}</div>
+    <div class="tw"><table class="seg-al"><tr><th>Materia</th><th class="av-c">Avance promedio</th><th class="n">Alumnos</th><th class="n">Completaron</th><th class="n">Para seguimiento</th></tr>
+    ${R.courses.map(c=>{const q=kpis(c.students);return `<tr><td><button class="lnk" data-act="curso" data-v="${c.id}" data-tab="act">${esc(c.title)}</button><small class="mu per">${esc(c.per)}</small></td><td>${bar(c.mean)}</td><td class="n">${q.total}</td><td class="n">${q.done}</td><td class="n">${q.alert}</td></tr>`}).join("")}</table></div>`+note("");
   }
 
   /* ---------- Excel ---------- */
-  function workbook(ids,f){
-    const R=compute(ids,f),S=XLSXW.ST,H=l=>l.map(v=>({v,s:S.head})),I=v=>({v,s:S.int}),D=v=>({v,s:S.dec}),P=v=>({v,s:S.pct});
-    const dt=t=>serial(iso(t))+(new Date(t).getHours()*60+new Date(t).getMinutes())/1440;
+  function workbook(ids,sid){
+    const R=compute(ids,sid),S=XLSXW.ST,H=l=>l.map(v=>({v,s:S.head})),I=v=>({v,s:S.int}),D=v=>({v,s:S.dec}),P=v=>({v,s:S.pct});
+    const tod=t=>(new Date(t).getHours()*60+new Date(t).getMinutes())/1440,dt=t=>serial(iso(t))+tod(t);
     const multi=R.courses.length>1,names=Object.fromEntries(R.courses.map(c=>[c.id,c.title]));
 
-    /* Registro */
-    const reg=[H(["Fecha","Hora","Materia","Legajo","Alumno","Acción","Detalle","Sección","Minutos activos","Hora (0-23)","Primer evento del día","Inicio de sesión","Material nuevo","Origen"])];
+    const reg=[H(["Fecha","Hora","Materia","Legajo","Alumno","Acción","Detalle","Minutos activos","Inicio de sesión","Origen"])];
     R.events.forEach(e=>{const st=STUDENTS.find(s=>s.id===e.s)||{};
-      reg.push([{v:serial(e.day),s:S.date},{v:(new Date(e.t).getHours()*60+new Date(e.t).getMinutes())/1440,s:S.time},names[e.c],st.leg||e.s,stName(e.s),A[e.a]||e.a,e.d,SEC[e.sec]||"",D(Math.round(e.sg/60*100)/100),I(new Date(e.t).getHours()),I(e.fd),I(e.ns),I(e.nm),e.ex?"Ejemplo (simulado)":"Registrado en el navegador"])});
-    const last=Math.max(2,reg.length),rg=c=>`Registro!$${c}$2:$${c}$${last}`;
+      reg.push([{v:serial(e.day),s:S.date},{v:tod(e.t),s:S.time},names[e.c],st.leg||e.s,stName(e.s),A[e.a]||e.a,e.d,D(Math.round(e.sg/60*100)/100),I(e.ns),e.ex?"Ejemplo (simulado)":"Registrado en el navegador"])});
+    const lr=Math.max(2,reg.length),rg=c=>`Registro!$${c}$2:$${c}$${lr}`;
 
-    /* Por alumno */
-    const al=[H(["Materia","Legajo","Alumno","Interacciones","Días con actividad","Sesiones","Tiempo activo (min)","Materiales abiertos","Materiales visibles","Cobertura","Descargas","Ingresos a clase virtual","Publicaciones en foro","Asistencia","Promedio TPs","Primer acceso","Último acceso","Fecha de corte","Días sin actividad","Umbral baja actividad","Estado"])];
-    R.courses.forEach(c=>c.students.forEach(s=>{const r=al.length+1,k=`${rg("C")},$A${r},${rg("D")},$B${r}`;
-      const cnt=(v,act)=>({f:`COUNTIFS(${k}${act?`,${rg("F")},"${act}"`:""})`,v,s:S.int}),sum=(col,v,st)=>({f:`SUMIFS(${rg(col)},${k})`,v,s:st||S.int});
-      al.push([c.title,s.leg,s.name,cnt(s.n),sum("K",s.days),sum("L",s.ses),sum("I",Math.round(s.min*100)/100,S.dec),sum("M",s.mats),I(c.nvis),
-        {f:`IF(I${r}=0,"",H${r}/I${r})`,v:c.nvis?s.mats/c.nvis:"",s:S.pct},cnt(s.dl,A.mdl),cnt(s.clase,A.clase),cnt(s.foro,A.foro),
-        s.att==null?"":P(s.att/100),s.tp==null?"":D(Math.round(s.tp*100)/100),s.first?{v:dt(s.first),s:S.datetime}:"",s.last?{v:dt(s.last),s:S.datetime}:"",{v:serial(s.ref),s:S.date},
-        {f:`IF(Q${r}="","",MAX(0,R${r}-INT(Q${r})))`,v:s.idle==null?"":s.idle,s:S.int},D(s.low),
-        {f:`IF(D${r}=0,"Sin ingresos",IF(S${r}>=${INACT},"Inactivo",IF(D${r}<T${r},"Baja actividad","Al día")))`,v:s.estado}])}));
-    const na=Math.max(2,al.length),ar=c=>`'Por alumno'!$${c}$2:$${c}$${na}`;
+    const mod=[H(["Materia","Legajo","Alumno","Módulo","Lecciones vistas","Lecciones","Evaluaciones aprobadas","Evaluaciones","Avance"])];
+    R.courses.forEach(c=>c.students.forEach(s=>s.pr.parts.forEach(p=>{const r=mod.length+1;
+      mod.push([c.title,s.leg,s.name,p.t,I(p.done),I(p.les),I(p.ok),I(p.evals),{f:`(E${r}+G${r})/(F${r}+H${r})`,v:p.p,s:S.pct}])})));
+    const lm=Math.max(2,mod.length),mr=c=>`'Módulos'!$${c}$2:$${c}$${lm}`;
 
-    /* Resumen */
-    const periodo=f.per==="rango"?`Entre ${f.from?dmy(f.from):"el inicio"} y ${f.to?dmy(f.to):"hoy"}`:f.per==="todo"?"Todo el registro":`Últimos ${f.per} días hasta la fecha de corte de cada materia`;
-    const res=[[{v:"Campus Virtual H3L · Registro de actividad de alumnos",s:S.title}],
+    const al=[H(["Materia","Legajo","Alumno","Avance","Lecciones vistas","Lecciones","Evaluaciones aprobadas","Evaluaciones","Estado","Último acceso","Fecha de corte","Días sin actividad","Ingresos","Tiempo activo (min)","Interacciones","Asistencia","Promedio TPs","Promedio del curso","Origen del avance"])];
+    R.courses.forEach(c=>c.students.forEach(s=>{const r=al.length+1,k=`${rg("C")},$A${r},${rg("D")},$B${r}`,m=`${mr("A")},$A${r},${mr("B")},$B${r}`;
+      const sm=(col,v)=>({f:`SUMIFS(${mr(col)},${m})`,v,s:S.int});
+      al.push([c.title,s.leg,s.name,{f:`(E${r}+G${r})/(F${r}+H${r})`,v:s.pr.p,s:S.pct},sm("E",s.pr.done),sm("F",s.pr.les),sm("G",s.pr.ok),sm("H",s.pr.evals),
+        {f:`IF(AND(E${r}=F${r},G${r}=H${r}),"Completado",IF(O${r}=0,"Sin ingresos",IF(L${r}>=${INACT},"Inactivo",IF(D${r}<R${r}-${LAG},"Atrasado","Al día"))))`,v:s.estado},
+        s.last?{v:dt(s.last),s:S.datetime}:"",{v:serial(s.ref),s:S.date},{f:`IF(J${r}="","",MAX(0,K${r}-INT(J${r})))`,v:s.idle==null?"":s.idle,s:S.int},
+        {f:`SUMIFS(${rg("I")},${k})`,v:s.ses,s:S.int},{f:`SUMIFS(${rg("H")},${k})`,v:Math.round(s.min*100)/100,s:S.dec},{f:`COUNTIFS(${k})`,v:s.n,s:S.int},
+        s.att==null?"":P(s.att/100),s.tp==null?"":D(Math.round(s.tp*100)/100),P(s.mean),s.pr.origin])}));
+    const la=Math.max(2,al.length),ar=c=>`Alumnos!$${c}$2:$${c}$${la}`;
+
+    const res=[[{v:"Campus Virtual H3L · Seguimiento de alumnos",s:S.title}],
       [{v:"Docente",s:S.bold},[...new Set(R.courses.map(c=>c.prof))].join(", ")],
-      [{v:"Período",s:S.bold},periodo],
-      [{v:"Alumno",s:S.bold},f.sid?stName(f.sid):"Todos"],
-      [{v:"Generado",s:S.bold},{v:dt(Date.now()),s:S.datetime}],
-      [{v:"Versión de prueba: incluye eventos de ejemplo (simulados). Ver columna Origen en la hoja Registro.",s:S.note}],[],
-      H(["Materia","Período","Fecha de corte","Alumnos","Con actividad","Participación","Interacciones","Interacciones por alumno","Tiempo activo (h)","Minutos por alumno","Cobertura de materiales","Publicaron en foro","Para seguimiento"])];
-    R.courses.forEach(c=>{const r=res.length+1,w=`${ar("A")},$A${r}`,k=kpis([c],c.students,c.events);
-      res.push([c.title,c.per,{v:serial(c.ref),s:S.date},{f:`COUNTIFS(${w})`,v:k.total,s:S.int},{f:`COUNTIFS(${w},${ar("D")},">0")`,v:k.active,s:S.int},
-        {f:`IF(D${r}=0,"",E${r}/D${r})`,v:k.total?k.active/k.total:"",s:S.pct},{f:`SUMIFS(${ar("D")},${w})`,v:k.n,s:S.int},{f:`IF(D${r}=0,"",G${r}/D${r})`,v:k.total?k.perSt:"",s:S.dec},
-        {f:`SUMIFS(${ar("G")},${w})/60`,v:k.min/60,s:S.dec},{f:`IF(D${r}=0,"",I${r}*60/D${r})`,v:k.total?k.min/k.total:"",s:S.dec},
-        {f:`IFERROR(AVERAGEIFS(${ar("J")},${w}),"")`,v:k.cov==null?"":k.cov,s:S.pct},{f:`COUNTIFS(${w},${ar("M")},">0")`,v:k.foro,s:S.int},{f:`COUNTIFS(${w},${ar("U")},"<>Al día")`,v:k.alert,s:S.int}])});
+      [{v:"Vista",s:S.bold},sid?"Alumno: "+stName(sid):multi?"Total · materias a cargo":"Total del curso"],
+      [{v:"Generado",s:S.bold},dmy(today())+" "+hm(Date.now())],
+      [{v:`Avance = lecciones vistas y evaluaciones aprobadas (desde ${PASSQ} %) sobre el total. Atrasado: ${LAG*100} puntos bajo el promedio. Inactivo: ${INACT} días sin actividad.`,s:S.note}],
+      [{v:"Versión de prueba: incluye datos de ejemplo (simulados). Documento de uso docente con datos de alumnos.",s:S.note}],[],
+      H(["Materia","Período","Alumnos","Avance promedio","Completaron",`Activos ${INACT} días`,"Para seguimiento"])];
+    R.courses.forEach(c=>{const r=res.length+1,w=`${ar("A")},$A${r}`,k=kpis(c.students);
+      res.push([c.title,c.per,{f:`COUNTIFS(${w})`,v:k.total,s:S.int},{f:`IFERROR(AVERAGEIFS(${ar("D")},${w}),0)`,v:k.avg,s:S.pct},{f:`COUNTIFS(${w},${ar("I")},"Completado")`,v:k.done,s:S.int},
+        {f:`COUNTIFS(${w},${ar("L")},"<${INACT}")`,v:k.active,s:S.int},{f:`C${r}-E${r}-COUNTIFS(${w},${ar("I")},"Al día")`,v:k.alert,s:S.int}])});
+    const tableEnd=res.length;
 
-    /* Histogramas: tablas con fórmulas + gráficos de Excel */
-    const hs=[[{v:"Histogramas",s:S.title}],[{v:"Las tablas se calculan con fórmulas sobre las hojas Registro y Por alumno; los gráficos leen esas tablas.",s:S.note}]],charts=[];
-    const block=(title,heads,rows,chartOpt)=>{
-      while(hs.length<(charts.length?charts[charts.length-1].at[1]+charts[charts.length-1].at[3]+1:3))hs.push([]);
-      const top=hs.length;hs.push(H(heads));rows.forEach(r=>hs.push(r(hs.length+1)));
-      if(!rows.length){hs.push(["Sin datos"]);return}
-      const a=top+2,b=top+1+rows.length;
-      charts.push(Object.assign({title,series:heads[1],catRef:`Histogramas!$A$${a}:$A$${b}`,valRef:`Histogramas!$B$${a}:$B$${b}`,
-        cats:hs.slice(a-1,b).map(r=>r[0]),vals:hs.slice(a-1,b).map(r=>r[1].v),at:[5,top,10,Math.max(16,rows.length+2)]},chartOpt||{}));
+    const charts=[];let free=res.length+1;
+    const block=(title,heads,rows,o)=>{
+      if(!rows.length)return;
+      while(res.length<free)res.push([]);
+      const top=res.length;res.push(H(heads));rows.forEach(r=>res.push(r(res.length+1)));
+      const a=top+2,b=top+1+rows.length,h=Math.max(15,rows.length+2);
+      charts.push(Object.assign({title,series:heads[1],catRef:`Resumen!$A$${a}:$A$${b}`,valRef:`Resumen!$B$${a}:$B$${b}`,cats:res.slice(a-1,b).map(x=>x[0]),vals:res.slice(a-1,b).map(x=>x[1].v),at:[4,top,6,h]},o||{}));
+      free=top+h+1;
     };
-    const t=timeBins(R.events),who=multi?"Inscripciones":"Alumnos";
-    block(`Interacciones por ${t.unit}`,[t.unit==="semana"?"Semana":t.unit==="mes"?"Mes":"Día","Interacciones","Desde","Hasta"],t.bins.map(b=>r=>[b.label,{f:`COUNTIFS(${rg("A")},">="&C${r},${rg("A")},"<="&D${r})`,v:b.v,s:S.int},{v:serial(b.from),s:S.date},{v:serial(b.to),s:S.date}]));
-    block("Interacciones por hora del día",["Hora","Interacciones","Hora (n.º)"],hourBins(R.events).map(b=>r=>[b.label,{f:`COUNTIFS(${rg("J")},C${r})`,v:b.v,s:S.int},I(b.h)]));
-    const dist=(title,col,head,vals,ceil)=>block(title,[head,who,"Mayor que","Hasta"],countBins(vals).map((b,i)=>r=>[b.label,{f:i===0?`COUNTIFS(${ar(col)},0)`:`COUNTIFS(${ar(col)},">"&C${r},${ar(col)},"<="&D${r})`,v:b.v,s:S.int},I(b.lo),I(b.hi)]),{labels:true});
-    dist(`${who} según interacciones`,"D","Interacciones",R.students.map(s=>s.n));
-    dist(`${who} según tiempo activo (min)`,"G","Minutos",R.students.map(s=>Math.round(s.min*100)/100));
-    block("Interacciones por tipo",["Acción","Interacciones"],typeBins(R.events).map(b=>r=>[b.label,{f:`COUNTIFS(${rg("F")},A${r})`,v:b.v,s:S.int}]),{horizontal:true,labels:true});
+    if(!sid){const who=multi?"Inscripciones":"Alumnos",cnt=[
+        v=>`COUNTIFS(${ar("D")},0)`,v=>`COUNTIFS(${ar("D")},">0",${ar("D")},"<=0.25")`,v=>`COUNTIFS(${ar("D")},">0.25",${ar("D")},"<=0.5")`,
+        v=>`COUNTIFS(${ar("D")},">0.5",${ar("D")},"<=0.75")`,v=>`COUNTIFS(${ar("D")},">0.75",${ar("D")},"<1")`,v=>`COUNTIFS(${ar("D")},1)`];
+      block(who+" según avance",["Avance",who],bandBins(R.students).map((x,i)=>()=>[x.label,{f:cnt[i](),v:x.v,s:S.int}]),{labels:true})}
+    if(!multi){const c=R.courses[0];
+      block(sid?"Avance por módulo":"Avance promedio por módulo",["Módulo","Avance"],modAvg(c).map(x=>r=>[x.label,{f:`AVERAGEIFS(${mr("I")},${mr("D")},A${r})`,v:x.v,s:S.pct}]),{horizontal:true,labels:true,pct:true})}
+    const t=timeBins(R.events);
+    block(`Interacciones por ${t.unit}`,[t.unit==="semana"?"Semana":t.unit==="mes"?"Mes":"Día","Interacciones","Desde / hasta",""],t.bins.map(b=>r=>[b.label,{f:`COUNTIFS(${rg("A")},">="&C${r},${rg("A")},"<="&D${r})`,v:b.v,s:S.int},{v:serial(b.from),s:S.date},{v:serial(b.to),s:S.date}]));
 
-    const notes=[[{v:"Definiciones",s:S.title}],[],H(["Concepto","Cómo se calcula"]),...[
-      ["Interacción","Cada evento registrado: ingreso a la materia, cambio de sección, apertura o descarga de material, clase virtual, descarga de video, foro, curso, certificado o inscripción."],
-      ["Tiempo activo","Estimado: se cuenta con la pestaña visible y se pausa tras 5 minutos sin uso. No incluye lo que ocurre fuera del campus (por ejemplo, dentro de la videollamada o de Cursos H3L)."],
-      ["Sesión","Grupo de eventos de un alumno en una materia; empieza una nueva tras 30 minutos sin actividad."],
-      ["Cobertura de materiales","Archivos visibles hoy que el alumno abrió o descargó, sobre el total de archivos visibles."],
-      ["Inactivo",`${INACT} días o más sin actividad, contados hasta la fecha de corte (hoy o el fin de la cursada).`],
-      ["Baja actividad",`Menos del ${LOW*100} % de la mediana de interacciones de la materia en el período.`],
-      ["Asistencia y promedio de TPs","Valores actuales de la materia; no dependen del período elegido."],
-      ["Datos personales","Documento de uso docente. Contiene actividad individual de alumnos: compartir solo con personas autorizadas."]].map(([a,b])=>[{v:a,s:S.bold},{v:b,s:S.wrap}]),[],[{v:"Desarrollado por H3L Global Energy · Autor: Leandro Collell",s:S.note}]];
-
-    return XLSXW.build({author:"Leandro Collell",title:"Registro de actividad · "+(multi?"materias a cargo":R.courses[0].title),sheets:[
-      {name:"Resumen",cols:[46,22,14,10,13,13,13,14,13,13,14,13,13],rows:res,heights:{7:30}},
-      {name:"Por alumno",cols:[40,11,24,13,12,10,12,12,12,11,10,13,13,11,11,16,16,13,11,12,16],rows:al,freeze:1,filter:`A1:U${na}`,heights:{0:30},states:{range:`U2:U${na}`,first:"U2",list:[["Sin ingresos",0],["Inactivo",1],["Baja actividad",1],["Al día",2]]}},
-      {name:"Registro",cols:[11,7,40,11,24,28,38,14,10,9,10,10,10,24],rows:reg,freeze:1,filter:`A1:N${last}`,heights:{0:30}},
-      {name:"Histogramas",cols:[30,14,11,11,3],rows:hs,charts},
-      {name:"Definiciones",cols:[28,100],rows:notes}]});
+    return XLSXW.build({author:"Leandro Collell",title:"Seguimiento de alumnos · "+(multi?"materias a cargo":R.courses[0].title),sheets:[
+      {name:"Resumen",cols:[46,22,13,16,14,14,16,12,12],rows:res,charts,bars:`D9:D${tableEnd}`},
+      {name:"Alumnos",cols:[40,11,24,12,11,10,13,12,14,16,13,11,10,13,13,11,11,12,20],rows:al,freeze:1,filter:`A1:S${la}`,heights:{0:30},bars:`D2:D${la}`,
+        states:{range:`I2:I${la}`,first:"I2",list:[["Sin ingresos",0],["Inactivo",1],["Atrasado",1],["Completado",2],["Al día",2]]}},
+      {name:"Módulos",cols:[40,11,24,46,11,10,13,12,12],rows:mod,freeze:1,filter:`A1:I${lm}`,heights:{0:30},bars:`I2:I${lm}`},
+      {name:"Registro",cols:[11,7,40,11,24,28,38,10,10,24],rows:reg,freeze:1,filter:`A1:J${lr}`,heights:{0:30}}]});
   }
   function download(cid){
-    const ids=cid?[cid]:myCourses(),f=Object.assign({},F,{sid:cid?F.sid:""});
-    if(!ids.length)return;
+    const ids=cid?[cid]:myCourses(),sid=cid?F.sid:"";
+    if(!ids.length||!need(ids))return;
     try{
-      const st=f.sid&&STUDENTS.find(s=>s.id===f.sid);
-      const name=`actividad_${cid||"mis_materias"}${st?"_"+st.leg:""}_${today()}.xlsx`;
-      const url=URL.createObjectURL(new Blob([workbook(ids,f)],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
+      const st=sid&&STUDENTS.find(s=>s.id===sid);
+      const name=`seguimiento_${cid||"mis_materias"}${st?"_"+st.leg:""}_${today()}.xlsx`;
+      const url=URL.createObjectURL(new Blob([workbook(ids,sid)],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
       const a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10e3);
       toast("Descarga solicitada: "+name);
     }catch(e){console.error(e);toast("No se pudo generar el Excel.")}
   }
 
-  /* filtros y ayudas de la pantalla */
-  document.addEventListener("change",e=>{const k=e.target.dataset&&e.target.dataset.af;if(!k)return;F[k]=e.target.value;F.more=25;render()});
+  /* selector de alumno y ayudas de la pantalla */
+  document.addEventListener("change",e=>{if(!e.target.dataset||e.target.dataset.af!=="sid")return;F.sid=e.target.value;F.more=25;render()});
   const tip=(el)=>{let t=document.getElementById("ctip");if(!el){if(t)t.remove();return}
     if(!t){t=document.createElement("div");t.id="ctip";t.setAttribute("role","tooltip");document.body.appendChild(t)}
     t.textContent=el.dataset.tip;const r=(el.querySelector("span")||el).getBoundingClientRect(),w=t.offsetWidth;
@@ -310,6 +317,6 @@ const ACT=(()=>{
   ["pointerover","focusin","click"].forEach(ev=>document.addEventListener(ev,e=>tip(e.target.closest&&e.target.closest("[data-tip]"))));
   document.addEventListener("scroll",()=>tip(null),{passive:true,capture:true});
 
-  return{log,sync,tab,index,download,workbook,compute,
-    pickStudent(s){F.sid=s;F.more=25},more(){F.more+=50},reset(){F.sid="";F.more=25},PROF};
+  return{log,sync,tab,index,download,
+    pickStudent(s){F.sid=s;F.more=25},more(){F.more+=50},toggleLog(){F.log=!F.log},reset(){F.sid="";F.log=false;F.more=25},PROF};
 })();

@@ -1,5 +1,5 @@
 "use strict";
-/* Campus Virtual H3L · v0.3.0 (develop) · datos de ejemplo, sin backend (localStorage) */
+/* Campus Virtual H3L · v0.4.0 (develop) · datos de ejemplo, sin backend (localStorage) */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const KEY="h3l_campus_v2", PASS=6, ME="s1";
@@ -80,7 +80,7 @@ function render(){
   if(CAT)ACT.sync();
 }
 function nav(){
-  const p=ST.page,items=ST.role==="alumno"?[["inicio","Inicio"],["perfil","Mi perfil y analítico"]]:[["inicio","Inicio"],["calif","Calificaciones"],["actividad","Actividad"]];
+  const p=ST.page,items=ST.role==="alumno"?[["inicio","Inicio"],["perfil","Mi perfil y analítico"]]:[["inicio","Inicio"],["calif","Calificaciones"],["actividad","Seguimiento"]];
   return `<nav class="nav" aria-label="Principal"><div class="in">
    <button data-act="go" data-v="inicio" ${p==="inicio"&&!ST.menu?'aria-current="page"':""}>Inicio</button>
    <div class="menuwrap"><button data-act="menu" aria-expanded="${ST.menu}" aria-haspopup="true">Cursos ▾</button>${ST.menu?`<div class="menu" role="menu"><input type="search" id="mq" placeholder="Buscar curso…" value="${esc(ST.q)}" autocomplete="off"><div id="ml">${menuList()}</div></div>`:""}</div>
@@ -172,7 +172,7 @@ function curso(){
   <h1>${esc(m.title)}</h1><p class="mu" style="margin:0">${esc(m.short)}</p>
   <p class="sm mu" style="margin:6px 0 0"><span class="pill p-i">${esc(m.tag)}</span> &nbsp;${esc(d.per)} · ${d.enr.length} alumnos</p>
   ${ST.role==="alumno"&&d.enr.includes(ME)?`<p class="sm mu trk">Su actividad en esta materia (ingresos, secciones, materiales y tiempo de uso) queda registrada y su docente puede consultarla.</p>`:""}
-  <div class="tabs" role="tablist">${(ST.role==="docente"?[...TABS,["act","Actividad"]]:TABS).map(([k,l])=>`<button role="tab" data-act="tab" data-v="${k}" aria-selected="${ST.tab===k}">${l}</button>`).join("")}</div>
+  <div class="tabs" role="tablist">${(ST.role==="docente"?[...TABS,["act","Seguimiento"]]:TABS).map(([k,l])=>`<button role="tab" data-act="tab" data-v="${k}" aria-selected="${ST.tab===k}">${l}</button>`).join("")}</div>
   ${({prog:tProg,mat:tMat,asis:tAsis,cal:tCal,foro:tForo,act:()=>ACT.tab(id)})[ST.tab]()}`;
 }
 function tProg(){
@@ -380,6 +380,7 @@ document.addEventListener("click",e=>{
    case"cursar":ACT.log(ST.cid,"cursar","Cursos H3L");return;
    case"asid":ACT.pickStudent(v);break;
    case"amore":ACT.more();break;
+   case"alog":ACT.toggleLog();break;
    case"axlsx":ACT.download(v);return;
    case"cvis":{const c=d.cls.find(x=>x.id==v);c.vis=!c.vis;save();break}
    case"rec":startRec(v);return;
