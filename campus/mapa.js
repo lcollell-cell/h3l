@@ -5,13 +5,13 @@
 const MAPA = (() => {
   const T = {
     es: { s: [["Perfiles de pozo", "Rayos gamma y resistividad marcan el tope del reservorio en cada pozo."], ["Sísmica", "La sísmica atada al pozo P-1 y convertida a profundidad (línea A–A′) guía las curvas y la falla."], ["Presión y profundidad", "Los gradientes se cruzan en el nivel de agua libre, que en esta arena se toma como contacto agua-petróleo."]],
-      map: "Mapa estructural al tope", top: "Tope", p: "Presión (psi)", z: "Cota (m)", oil: "Petróleo 1,14 psi/m", wat: "Agua 1,45 psi/m", fwl: "NAL", ve: "Exageración vertical ≈ {n}×", prod: "Pozo con petróleo", water: "Pozo con agua", cont: "Contacto agua-petróleo (−2175 m)", fault: "Falla normal, bloque oeste hundido", ex: "Datos ilustrativos", pause: "Pausar", play: "Seguir", again: "Ver de nuevo", unit: "Cotas en m respecto del nivel del mar · Equidistancia: 25 m" },
+      io: "INTRO: ver la animación con sonido", ipa: "INTRO: pausar", ire: "INTRO: seguir", close: "Cerrar", map: "Mapa estructural al tope", top: "Tope", p: "Presión (psi)", z: "Cota (m)", oil: "Petróleo 1,14 psi/m", wat: "Agua 1,45 psi/m", fwl: "NAL", ve: "Exageración vertical ≈ {n}×", prod: "Pozo con petróleo", water: "Pozo con agua", cont: "Contacto agua-petróleo (−2175 m)", fault: "Falla normal, bloque oeste hundido", ex: "Datos ilustrativos", pause: "Pausar", play: "Seguir", unit: "Cotas en m respecto del nivel del mar · Equidistancia: 25 m" },
     en: { s: [["Well logs", "Gamma ray and resistivity mark the top of the reservoir in each well."], ["Seismic", "Seismic tied to well P-1 and depth-converted (line A–A′) guides the contours and the fault."], ["Pressure and depth", "The gradients cross at the free water level, taken in this sand as the oil-water contact."]],
-      map: "Top structure map", top: "Top", p: "Pressure (psi)", z: "TVDSS (m)", oil: "Oil 1.14 psi/m", wat: "Water 1.45 psi/m", fwl: "FWL", ve: "Vertical exaggeration ≈ {n}×", prod: "Oil well", water: "Water well", cont: "Oil-water contact (−2175 m)", fault: "Normal fault, west block down", ex: "Illustrative data", pause: "Pause", play: "Resume", again: "Replay", unit: "Subsea depths in m (negative) · Contour interval: 25 m" },
+      io: "INTRO: play the animation with sound", ipa: "INTRO: pause", ire: "INTRO: resume", close: "Close", map: "Top structure map", top: "Top", p: "Pressure (psi)", z: "TVDSS (m)", oil: "Oil 1.14 psi/m", wat: "Water 1.45 psi/m", fwl: "FWL", ve: "Vertical exaggeration ≈ {n}×", prod: "Oil well", water: "Water well", cont: "Oil-water contact (−2175 m)", fault: "Normal fault, west block down", ex: "Illustrative data", pause: "Pause", play: "Resume", unit: "Subsea depths in m (negative) · Contour interval: 25 m" },
     fr: { s: [["Diagraphies", "Le rayon gamma et la résistivité repèrent le toit du réservoir dans chaque puits."], ["Sismique", "La sismique calée au puits P-1 et convertie en profondeur (ligne A–A′) guide les isobathes et la faille."], ["Pression et profondeur", "Les gradients se croisent au niveau d’eau libre, pris dans ce sable comme contact eau-huile."]],
-      map: "Carte structurale au toit", top: "Toit", p: "Pression (psi)", z: "Cote (m)", oil: "Huile 1,14 psi/m", wat: "Eau 1,45 psi/m", fwl: "NEL", ve: "Exagération verticale ≈ {n}×", prod: "Puits à huile", water: "Puits à eau", cont: "Contact eau-huile (−2175 m)", fault: "Faille normale, bloc ouest affaissé", ex: "Données illustratives", pause: "Pause", play: "Reprendre", again: "Revoir", unit: "Cotes en m par rapport au niveau de la mer · Équidistance : 25 m" },
+      io: "INTRO : lancer l’animation avec le son", ipa: "INTRO : pause", ire: "INTRO : reprendre", close: "Fermer", map: "Carte structurale au toit", top: "Toit", p: "Pression (psi)", z: "Cote (m)", oil: "Huile 1,14 psi/m", wat: "Eau 1,45 psi/m", fwl: "NEL", ve: "Exagération verticale ≈ {n}×", prod: "Puits à huile", water: "Puits à eau", cont: "Contact eau-huile (−2175 m)", fault: "Faille normale, bloc ouest affaissé", ex: "Données illustratives", pause: "Pause", play: "Reprendre", unit: "Cotes en m par rapport au niveau de la mer · Équidistance : 25 m" },
     pt: { s: [["Perfis de poço", "Raios gama e resistividade marcam o topo do reservatório em cada poço."], ["Sísmica", "A sísmica amarrada ao poço P-1 e convertida em profundidade (linha A–A′) orienta as curvas e a falha."], ["Pressão e profundidade", "Os gradientes se cruzam no nível de água livre, adotado nesta areia como contato óleo-água."]],
-      map: "Mapa estrutural do topo", top: "Topo", p: "Pressão (psi)", z: "Cota (m)", oil: "Óleo 1,14 psi/m", wat: "Água 1,45 psi/m", fwl: "NAL", ve: "Exagero vertical ≈ {n}×", prod: "Poço com óleo", water: "Poço com água", cont: "Contato óleo-água (−2175 m)", fault: "Falha normal, bloco oeste rebaixado", ex: "Dados ilustrativos", pause: "Pausar", play: "Continuar", again: "Ver de novo", unit: "Cotas em m em relação ao nível do mar · Equidistância: 25 m" }
+      io: "INTRO: ver a animação com som", ipa: "INTRO: pausar", ire: "INTRO: continuar", close: "Fechar", map: "Mapa estrutural do topo", top: "Topo", p: "Pressão (psi)", z: "Cota (m)", oil: "Óleo 1,14 psi/m", wat: "Água 1,45 psi/m", fwl: "NAL", ve: "Exagero vertical ≈ {n}×", prod: "Poço com óleo", water: "Poço com água", cont: "Contato óleo-água (−2175 m)", fault: "Falha normal, bloco oeste rebaixado", ex: "Dados ilustrativos", pause: "Pausar", play: "Continuar", unit: "Cotas em m em relação ao nível do mar · Equidistância: 25 m" }
   };
 
   /* ---------- geometría: una sola superficie, de la que salen las cotas de los pozos, la sección y las curvas ---------- */
@@ -156,12 +156,81 @@ const MAPA = (() => {
   const seg = (t, a, b) => ease(clamp((t - a) / (b - a)));
 
   let now = 0, paused = false, raf = 0, last = 0, ui = null;
+  /* INTRO: la animación desde el principio con la música de los videos de producto. Solo suena si la persona lo pide. */
+  const SND = "intro.mp3?v=1", VOL = .75;
+  const WAIT = 5000;
+  let intro = false, audio = null, still = false, waiting = false, turn = 0, full = false;
+  /* celulares y pantallas chicas: vista previa del mapa y reproductor a pantalla completa (misma condición que ingreso.css) */
+  const compact = () => matchMedia("(max-width:959px), (orientation:portrait) and (max-width:1100px), (max-height:559px) and (max-width:999px)").matches;
+  function mute() { intro = false; waiting = false; turn++; if (audio) audio.pause() }
+  function playIntro() {
+    if (!audio) { audio = new Audio(SND); audio.preload = "auto"; audio.addEventListener("ended", () => { intro = false; paint() }) }
+    const a = audio, mine = ++turn;
+    cancelAnimationFrame(raf); raf = 0; last = 0; now = 0; paused = false; intro = true; waiting = true;
+    try { a.currentTime = 0 } catch (e) { }
+    a.volume = VOL; paint();
+    /* la animación arranca junto con el sonido; si no se puede reproducir o tarda demasiado, corre en silencio */
+    const start = sound => {
+      if (mine !== turn || !waiting) return;
+      waiting = false; clearTimeout(timer); a.removeEventListener("error", fail);
+      if (!sound) { intro = false; a.pause(); if (a.error || a.readyState < 2) audio = null; paint() }
+      run();
+    };
+    const fail = () => start(false), timer = setTimeout(fail, WAIT);
+    a.addEventListener("error", fail, { once: true });
+    Promise.resolve(a.play()).then(() => start(true), fail);
+  }
+  /* marca de agua: en el espacio libre sobre la estructura (en computadora, a la derecha de la tarjeta), sin pisar pozos */
+  function placeMark(v) {
+    const el = ui.one("wm"), h = ui.host.getBoundingClientRect(), m = ui.svg.getBoundingClientRect(), side = !compact(), R = 262 / 700;
+    const box = k => { const r = ui.one(k).getBoundingClientRect(); return { l: r.left - h.left, r: r.right - h.left, b: r.bottom - h.top } };
+    let marks = [...ui.wells, ...(full ? [ui.one("fill")] : [])].map(e => e.getBoundingClientRect());
+    /* mayor tamaño que entra entre x0 y x1, desde top hasta el primer pozo (o el contacto) que quede debajo */
+    const fit = (x0, x1, top, max, part, deep) => {
+      let w = Math.max(60, Math.min(max, (x1 - x0) * part)); const cx = (x0 + x1) / 2;
+      let floor = m.top - h.top + m.height * deep;
+      marks.forEach(r => { if (r.right - h.left > cx - w / 2 && r.left - h.left < cx + w / 2) floor = Math.min(floor, r.top - h.top - 8) });
+      w = Math.max(44, Math.min(w, (floor - top) / R));
+      return { w, x: cx - w / 2, y: Math.max(top, (top + floor - w * R) / 2) };
+    };
+    let p;
+    if (side) p = fit(box("card").r + 14, h.width - 18, Math.max(box("esc").b, box("intro").b) + 14, 250, .8, .6);
+    else if (!full) p = fit(m.left - h.left, m.right - h.left, 8, 220, .56, .55);
+    else {
+      const ctl = box("intro"), x0 = m.left - h.left, below = fit(x0, m.right - h.left, ctl.b + 6, 220, .56, .55),
+        left = fit(x0, ctl.l - 8, x0 ? 10 : box("x").b + 8, 220, .7, .55);
+      p = left.w > below.w ? left : below;
+      /* si así queda diminuta (celular chico), puede apoyarse sobre el contacto, nunca sobre un pozo */
+      if (p.w < 90) {
+        marks = ui.wells.map(e => e.getBoundingClientRect());
+        const b2 = fit(x0, m.right - h.left, ctl.b + 4, 150, .5, .55), l2 = fit(x0, ctl.l - 8, x0 ? 10 : box("x").b + 6, 150, .7, .55);
+        p = [p, b2, l2].reduce((a, b) => b.w > a.w ? b : a);
+      }
+    }
+    el.style.width = p.w.toFixed(1) + "px"; el.style.left = p.x.toFixed(1) + "px"; el.style.top = p.y.toFixed(1) + "px";
+    el.style.transform = `scale(${(.96 + .04 * v).toFixed(4)})`;
+  }
+  /* encuadre según el tamaño de pantalla, y apertura y cierre de la pantalla completa */
+  function view() {
+    const c = compact(), h = ui.host;
+    ui.svg.setAttribute("viewBox", c ? "150 140 380 280" : "0 0 640 600");
+    ui.svg.setAttribute("preserveAspectRatio", c ? "xMidYMid meet" : "xMidYMid slice");
+    h.classList.toggle("full", full);
+    if (full) { h.setAttribute("role", "dialog"); h.setAttribute("aria-modal", "true"); h.setAttribute("aria-label", ui.L.map) }
+    else ["role", "aria-modal", "aria-label"].forEach(a => h.removeAttribute(a));
+    ui.one("x").hidden = !full;
+    document.documentElement.style.overflow = full ? "hidden" : "";
+    [...h.ownerDocument.querySelectorAll(".lg-top,.lg-hero,.lg-test,.lg-form,.lg-foot")].forEach(e => e.inert = full);
+  }
+  function open() { full = true; view(); ui.one("x").focus({ preventScroll: true }) }
+  function close() { mute(); now = END; paused = false; full = false; view(); paint(); ui.one("intro").focus({ preventScroll: true }) }
 
   function build(host, l) {
     const L = T[l] || T.es, g = geometry();
     const lines = (list, side) => list.map((d, i) => d ? draw(d, "iso" + (i % 4 === 3 ? " idx" : ""), `data-iso="${i}" data-side="${side}"`) : "").join("");
     const owcI = g.levels.indexOf(OWC);
-    host.innerHTML = `<svg class="map" viewBox="0 0 640 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+    host.innerHTML = `<svg class="m-wm" data-k="wm" viewBox="40 52 700 262" aria-hidden="true" focusable="false"><image href="../LOGO_H3L.png" width="768" height="473"/></svg>
+      <svg class="map" viewBox="0 0 640 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
         <defs><clipPath id="mE"><path d="${g.eastClip}"/></clipPath><clipPath id="mW"><path d="${g.westClip}"/></clipPath></defs>
         <g clip-path="url(#mE)"><path class="oilfill" d="${g.east[owcI]}" data-k="fill"/>${lines(g.east, "e")}${draw(g.east[owcI], "owc", 'data-k="owc"')}</g>
         <g clip-path="url(#mW)">${lines(g.west, "w")}</g>
@@ -173,13 +242,25 @@ const MAPA = (() => {
       <div class="mc" data-k="card"><div class="mc-h"><b data-k="title"></b><p data-k="text"></p></div>
         <div class="mc-b"><svg viewBox="0 0 280 182" aria-hidden="true" focusable="false" data-k="chart"></svg></div>
         <div class="mc-l" data-k="legend"><ul><li><i class="k-p"></i>${L.prod}</li><li><i class="k-w"></i>${L.water}</li><li><i class="k-c"></i>${L.cont}</li><li><i class="k-f"></i>${L.fault}</li></ul><p>${L.unit.replace(" · ", "<br>")}</p></div>
-        <div class="mc-f"><span>${L.ex}</span><button type="button" data-k="btn"></button></div></div>
+        <p class="mc-ex">${L.ex}</p></div>
       <div class="m-esc" data-k="esc" aria-hidden="true"><span class="m-n"><b>N</b><i></i></span><span class="m-sc"><i data-k="bar"></i><small>500 m</small></span></div>
-      <div class="m-chip" data-k="chip" aria-hidden="true"></div>`;
+      <div class="m-chip" data-k="chip" aria-hidden="true"></div>
+      <button type="button" class="m-x" data-k="x" aria-label="${L.close}" title="${L.close}"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button>
+      <div class="m-ctl"><button type="button" class="m-pp" data-k="btn"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path class="i-pa" d="M4.5 3.5h2.4v9H4.5zM9.1 3.5h2.4v9H9.1z"/><path class="i-pl" d="M5 3.2l7.6 4.8L5 12.8z"/></svg></button>
+      <button type="button" class="m-intro" data-k="intro"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path class="i-on" d="M2 6h2.6L8 3v10L4.6 10H2z"/><path class="i-wv" d="M10.4 5.8a3.2 3.2 0 0 1 0 4.4M12.4 4a5.8 5.8 0 0 1 0 8"/><path class="i-pa" d="M4.5 3.5h2.4v9H4.5zM9.1 3.5h2.4v9H9.1z"/><path class="i-pl" d="M5 3.2l7.6 4.8L5 12.8z"/></svg><span>INTRO</span></button></div>`;
     const one = k => host.querySelector(`[data-k="${k}"]`), all = k => [...host.querySelectorAll(`[data-k="${k}"]`)];
     ui = { host, L, g, svg: host.querySelector(".map"), one, all, scene: null,
       iso: [...host.querySelectorAll("[data-iso]")], wells: [...host.querySelectorAll("[data-w]")] };
-    one("btn").onclick = () => { if (now >= END) { now = 0; paused = false } else paused = !paused; paint(); run() };
+    one("btn").onclick = () => { paused = !paused; paint(); run() };
+    one("intro").onclick = () => {
+      if (waiting) return;
+      /* mientras suena, el mismo botón pausa y sigue; si no, empieza desde el principio */
+      if (intro && now < END) { paused = !paused; paused ? audio.pause() : audio.play().catch(() => { }); paint(); run(); return }
+      if (compact() && !full) open();
+      playIntro();
+    };
+    one("x").onclick = close;
+    host.onkeydown = e => { if (full && e.key === "Escape") close() };
   }
 
   const dash = (el, p) => { if (!el) return; el.style.strokeDasharray = p >= 1 ? "" : "1 1"; el.style.strokeDashoffset = p >= 1 ? "" : String(1 - p); el.style.visibility = p <= 0 ? "hidden" : "" };
@@ -193,7 +274,7 @@ const MAPA = (() => {
     const scene = t >= END - 1.6 ? "end" : t >= PRES ? "pres" : t >= SEIS ? "seis" : "log" + wi;
     const chart = one("chart");
     if (scene !== ui.scene) {
-      ui.scene = scene; const n = scene === "seis" ? 1 : scene === "pres" ? 2 : 0;
+      ui.scene = scene; one("card").classList.toggle("fin", scene === "end"); const n = scene === "seis" ? 1 : scene === "pres" ? 2 : 0;
       one("title").textContent = scene === "end" ? L.map : L.s[n][0];
       one("text").textContent = scene === "end" ? "" : L.s[n][1];
       chart.parentNode.hidden = scene === "end"; one("legend").hidden = scene !== "end"; one("text").hidden = scene === "end";
@@ -259,28 +340,45 @@ const MAPA = (() => {
     dash(one("owc"), seg(t, PRES + 2.8, PRES + 3.9));
     all("fill").forEach(e => op(e, seg(t, PRES + 3.5, PRES + 4.3)));
 
-    const b = one("btn"), label = t >= END ? L.again : paused ? L.play : L.pause;
-    if (b.textContent !== label) b.textContent = label;
+    /* un solo botón INTRO (sonido, pausa, seguir); el de pausa aparte solo aparece mientras la animación corre en silencio */
+    const on = intro && t < END, b = one("btn"), pill = one("intro");
+    const name = (el, v) => { if (el.getAttribute("aria-label") !== v) { el.setAttribute("aria-label", v); el.title = v } };
+    b.hidden = on || t >= END; b.classList.toggle("res", paused); name(b, paused ? L.play : L.pause);
+    pill.classList.toggle("on", on && !paused); pill.classList.toggle("res", on && paused); pill.classList.toggle("load", waiting);
+    name(pill, on ? (paused ? L.ire : L.ipa) : L.io);
+    const wm = seg(t, END - 1.5, END);
+    one("wm").style.opacity = String(wm * .12);
+    if (wm > 0) placeMark(wm);
   }
 
   function tick(ms) {
     raf = 0;
-    if (!ui || !ui.host.isConnected || paused) return;
+    if (!ui || !ui.host.isConnected) return mute();
+    if (paused) return;
     if (last) now = Math.min(END, now + Math.min(ms - last, 60) / 1000);
+    /* con sonido, el reloj del audio manda para que no se desfasen */
+    if (intro && !audio.paused && audio.currentTime < END && Math.abs(audio.currentTime - now) > .12) now = audio.currentTime;
     last = ms; paint(); run();
   }
-  function run() { if (!raf && !paused && now < END) raf = requestAnimationFrame(tick); if (paused || now >= END) last = 0 }
+  function run() { if (!raf && !paused && !waiting && now < END) raf = requestAnimationFrame(tick); if (paused || now >= END) last = 0 }
 
-  if (typeof window !== "undefined") window.addEventListener("resize", () => paint());
-
-  /* host: contenedor del mapa. Sin animación en pantallas chicas o con "reducir movimiento": mapa terminado. */
+  if (typeof window !== "undefined") {
+    window.addEventListener("resize", () => {
+      if (!ui || !ui.host.isConnected) return;
+      if (full && !compact()) full = false;                                   /* tableta que gira: sigue en la vista de computadora */
+      else if (!full && compact() && (intro || now < END)) { mute(); now = END; paused = false }
+      view(); paint();
+    });
+    document.addEventListener("visibilitychange", () => { if (!intro || audio.ended) return; if (document.hidden) audio.pause(); else if (!paused) audio.play().catch(() => { }) });
+  }
+  /* host: contenedor del mapa. En pantallas chicas o con "reducir movimiento" arranca con el mapa terminado; INTRO la reproduce. */
   function mount(host, l) {
     build(host, l);
-    const still = !matchMedia("(prefers-reduced-motion:no-preference)").matches || !matchMedia("(min-width:900px)").matches;
-    if (still) { now = END; ui.one("btn").hidden = true }
-    paint(); last = 0; run();
+    still = !matchMedia("(prefers-reduced-motion:no-preference)").matches || compact();
+    if (still && !intro) now = END;
+    full = false; view(); paint(); last = 0; run();
   }
   /* para pruebas y para generar la vista previa: fija el instante */
-  function seek(s) { cancelAnimationFrame(raf); raf = 0; last = 0; paused = false; now = Math.max(0, Math.min(END, s)); paint() }
+  function seek(s) { mute(); cancelAnimationFrame(raf); raf = 0; last = 0; paused = false; now = Math.max(0, Math.min(END, s)); paint() }
   return { mount, seek, END, T, geometry, OWC, check: { base, cutX, planeX, side, depth, THROW, MPU, DIP, STEP, A, B, along, cutOnLine, faultOnLine, VE, PPOIL, PPW } };
 })();
