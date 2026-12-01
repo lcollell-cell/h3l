@@ -27,26 +27,6 @@ const INGRESO = (() => {
   const lang = () => { let l; try { l = localStorage.getItem(LKEY) } catch (e) { } const q = new URLSearchParams(location.search).get("lang"); return T[q] ? q : T[l] ? l : "es" };
   const setLang = l => { try { localStorage.setItem(LKEY, l) } catch (e) { } };
 
-  /* mapa de contornos estructurales (anticlinal con falla y pozos): dibujo propio, sin datos reales */
-  function map() {
-    const ring = (i) => {
-      const cx = 330 - i * 5, cy = 300 + i * 7, rx = 34 + i * 38, ry = 22 + i * 25, p = [];
-      for (let k = 0; k < 72; k++) {
-        const a = k / 72 * Math.PI * 2, w = 1 + .07 * Math.sin(3 * a + i * .55) + .045 * Math.sin(5 * a - i * .3), c = Math.cos(a), s = Math.sin(a);
-        const x = c * rx * w, y = s * ry * w, t = -.42;
-        p.push([cx + x * Math.cos(t) - y * Math.sin(t), cy + x * Math.sin(t) + y * Math.cos(t)]);
-      }
-      const m = (a, b) => ((a[0] + b[0]) / 2).toFixed(1) + " " + ((a[1] + b[1]) / 2).toFixed(1);
-      return "M" + m(p[71], p[0]) + p.map((q, k) => "Q" + q[0].toFixed(1) + " " + q[1].toFixed(1) + " " + m(q, p[(k + 1) % 72])).join("") + "Z";
-    };
-    const wells = [[318, 292], [372, 262], [270, 345], [412, 330]];
-    return `<svg class="map" viewBox="0 0 640 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
-      ${Array.from({ length: 11 }, (_, i) => `<path class="iso${i === 2 ? " owc" : i % 5 === 4 ? " idx" : ""}" pathLength="1" d="${ring(i)}"/>`).join("")}
-      <path class="fault" d="M96 96 C190 190 205 250 246 300 S330 450 396 560"/>
-      ${wells.map(([x, y], i) => `<g class="well${i < 2 ? " prod" : ""}"><circle cx="${x}" cy="${y}" r="5"/><path d="M${x - 9} ${y}h18M${x} ${y - 9}v18"/></g>`).join("")}
-    </svg>`;
-  }
-
   function mount(root) {
     let l = lang(), role = new URLSearchParams(location.search).get("rol"), msg = null, busy = false;
     if (!H3LA.ROLES.includes(role)) role = "alumno";
@@ -59,7 +39,7 @@ const INGRESO = (() => {
         <header class="lg-top"><a href="../" class="lg-logo"><img src="../LOGO_H3L.png" alt="H3L Global Energy"></a><a href="../" class="lg-back">${t("site")}</a>
           <label class="lg-lang"><span class="vh">${t("lang")}</span><select id="llang">${[["es", "Español"], ["en", "English"], ["fr", "Français"], ["pt", "Português"]].map(([k, n]) => `<option value="${k}" ${k === l ? "selected" : ""}>${n}</option>`).join("")}</select></label></header>
         <div class="lg-body">
-          <section class="lg-art">${map()}<div class="lg-hero"><p class="lg-h">Campus Virtual H3L</p><p>${t("lead")}</p></div><p class="lg-test">${t("test")}</p></section>
+          <section class="lg-art"><div id="lmapa" class="lg-mapa"></div><div class="lg-hero"><p class="lg-h">Campus Virtual H3L</p><p>${t("lead")}</p></div><p class="lg-test">${t("test")}</p></section>
           <main class="lg-form"><form id="lf" novalidate>
             <h1>${t("title")}</h1>
             <fieldset><legend>${t("role")}</legend><div class="lg-roles">${H3LA.ROLES.map(r => `<label class="lg-role"><input type="radio" name="rol" value="${r}" ${r === role ? "checked" : ""}><span><b>${t(r)[0]}</b><small>${t(r)[1]}</small></span></label>`).join("")}</div></fieldset>
@@ -76,6 +56,7 @@ const INGRESO = (() => {
         </div>
         <footer class="lg-foot">© 2026 H3L Global Energy S.R.L.</footer></div>`;
       $("#lu").value = keepU; $("#lp").value = keepP; say();
+      MAPA.mount($("#lmapa"), l);
       $("#llang").onchange = e => { l = e.target.value; setLang(l); draw(); $("#llang").focus() };
       $$("input[name=rol]").forEach(r => r.onchange = () => { role = r.value; msg = null; say() });
       $("#leye").onclick = () => { const p = $("#lp"), on = p.type === "password"; p.type = on ? "text" : "password"; $("#leye").textContent = t(on ? "hide" : "show"); $("#leye").setAttribute("aria-pressed", on) };
