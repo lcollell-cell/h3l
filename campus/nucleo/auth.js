@@ -4,7 +4,7 @@
    Todas las pantallas usan solo esta interfaz (H3LA), para poder reemplazarla por un servidor sin rehacerlas.
    AVISO: los controles se ejecutan en el navegador; ordenan el acceso pero no son seguridad real. */
 (function (w) {
-  const CFG = "h3l_campus_cfg_v1", SES = "h3l_campus_ses_v1", LOG = "h3l_campus_log_v1", TRY = "h3l_campus_try_v1";
+  const CFG = "h3l_campus_cfg_v1", SES = "h3l_campus_ses_v1", LOG = "h3l_campus_log_v1", TRY = "h3l_campus_try_v2";
   const HOURS = 8, IDLE = 60 * 60e3, MAXTRY = 5, WAIT = 5 * 60e3, MINPASS = 10;
   const ROLES = ["alumno", "docente", "coordinador", "interna", "inhouse"];
   const NAMES = { alumno: "Estudiante", docente: "Docente", coordinador: "Coordinador", interna: "Capacitación Interna", inhouse: "Capacitación In House", admin: "Administrador" };
@@ -44,6 +44,8 @@
         else if (u.was && u.was.includes(x.user) && !got.users.some(y => y.user === u.user)) { x.user = u.user; if (u.uh) x.uh = u.uh }
         /* nueva versión (v) de los accesos de una persona: nombre, perfiles, cursos y estado pasan a los publicados */
         if (u.v && x.v !== u.v) ["name", "roles", "mode", "courses", "plan", "active", "v"].forEach(k => { x[k] = clone(u[k]) });
+        /* contraseña restablecida en la semilla (pwv): reemplaza la guardada en este navegador, una sola vez */
+        if (u.pwv && x.pwv !== u.pwv) ["salt", "hash", "pwv"].forEach(k => { x[k] = u[k] });
       });
       got.rev = seed.rev; write(CFG, got);
     }
@@ -91,21 +93,26 @@
     return { uid: s.uid, role: s.role, view: s.role === "admin" ? s.view || null : null, user: u };
   }
   function touch() { const s = read(SES, null); if (s && Date.now() - s.seen > 30e3 && session()) { s.seen = Date.now(); write(SES, s) } }
-  function locked() { const r = read(TRY, { n: 0, t: 0 }); return r.n >= MAXTRY && Date.now() - r.t < WAIT ? Math.ceil((WAIT - (Date.now() - r.t)) / 60e3) : 0 }
+  /* intentos fallidos: se cuentan por usuario (huella), así el bloqueo de uno no alcanza a los demás */
+  function tries() { const m = read(TRY, {}), t = Date.now(); Object.keys(m).forEach(k => { if (t - m[k].t >= WAIT) delete m[k] }); return m }
   async function login(user, pw, role) {
-    const min = locked(); if (min) return { error: "lock", min };
     const id = String(user || "").trim().toLowerCase();
-    const uh = await idHash(id);
+    const uh = await idHash(id), prev = tries()[uh];
+    if (prev && prev.n >= MAXTRY) return { error: "lock", min: Math.ceil((WAIT - (Date.now() - prev.t)) / 60e3) };
     const u = cfg().users.find(x => x.uh ? x.uh === uh : x.user.toLowerCase() === id);
-    const h = await derive(String(pw || ""), u ? u.salt : "00000000000000000000000000000000");
-    const isAdmin = u && u.roles.includes("admin"), r = isAdmin ? "admin" : role;
-    if (!u || h !== u.hash || !u.active || !u.roles.includes(r)) {
-      const t = read(TRY, { n: 0, t: 0 }), fresh = Date.now() - t.t > WAIT;
-      write(TRY, { n: fresh ? 1 : t.n + 1, t: Date.now() });
-      log("Ingreso rechazado", !u ? "Usuario inexistente" : h !== u.hash ? "Contraseña incorrecta" : !u.active ? "Usuario desactivado" : "Perfil no habilitado", { user: id.slice(0, 80), role: r });
-      return { error: u && h === u.hash && !u.active ? "off" : u && h === u.hash ? "norole" : "bad" };
+    const salt = u ? u.salt : "00000000000000000000000000000000", raw = String(pw || "");
+    let h = await derive(raw, salt);
+    /* al pegar la contraseña suele colarse un espacio al principio o al final: se prueba también sin él */
+    if (raw !== raw.trim() && (!u || h !== u.hash)) h = await derive(raw.trim(), salt);
+    const good = !!u && h === u.hash;
+    /* con la contraseña correcta, quien tiene un único perfil entra con él aunque haya marcado otro */
+    const isAdmin = u && u.roles.includes("admin"), r = isAdmin ? "admin" : good && u.roles.length === 1 ? u.roles[0] : role;
+    if (!good || !u.active || !u.roles.includes(r)) {
+      if (!good) { const m = tries(); m[uh] = { n: (m[uh] ? m[uh].n : 0) + 1, t: Date.now() }; write(TRY, m) }
+      log("Ingreso rechazado", !u ? "Usuario inexistente" : !good ? "Contraseña incorrecta" : !u.active ? "Usuario desactivado" : "Perfil no habilitado", { user: id.slice(0, 80), role: r });
+      return { error: !good ? "bad" : !u.active ? "off" : "norole" };
     }
-    localStorage.removeItem(TRY);
+    const m = tries(); delete m[uh]; write(TRY, m);
     if (u.uh && u.user !== id) { u.user = id; write(CFG, cfg()) }   /* desde aquí este navegador muestra el mail real */
     write(SES, { uid: u.id, role: r, t: Date.now(), seen: Date.now() });
     log("Ingreso", NAMES[r], { user: u.user, role: r });
@@ -313,7 +320,7 @@
     s.withdraw = { date: day(), reason: String(reason || "").slice(0, 400) }; hist(s, "Solicitud de arrepentimiento"); save(); log("Arrepentimiento solicitado", s.id);
   }
 
-  w.H3LA = { ROLES, NAMES, CAPS, INTERNA, TYPES, STEPS, STATUS, MINPASS, cfg, reload, log, logs, genPass, weak, session, touch, login, logout, setView, locked, access, has, cap, subOf, live, amountFor,
+  w.H3LA = { ROLES, NAMES, CAPS, INTERNA, TYPES, STEPS, STATUS, MINPASS, cfg, reload, log, logs, genPass, weak, session, touch, login, logout, setView, access, has, cap, subOf, live, amountFor,
     addUser, updateUser, setActive, setPassword, setRoleCourse, setCap, setPrices, exportCfg, importCfg, reset,
     request, quote, agreement, choose, payAgreed, pay, activate, setStatus, seats, withdraw, today: day };
 })(window);
