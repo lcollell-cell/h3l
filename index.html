@@ -1134,8 +1134,10 @@ tr:hover td{background:var(--blue-ghost);}
 </style>
 <link rel="stylesheet" href="assets/fonts.css?v=1">
 <link rel="stylesheet" href="assets/site.css?v=15">
+<link rel="stylesheet" href="assets/news-cloud.css?v=1">
 <script src="assets/site.js?v=25" defer></script>
 <script src="assets/podcast.js?v=6" defer></script>
+<script src="assets/news-cloud.js?v=1" defer></script>
 <script src="assets/calc-i18n.js?v=2" defer></script>
 <script src="v2/chat.js?v=8" defer></script>
 </head>
@@ -1907,6 +1909,9 @@ tr:hover td{background:var(--blue-ghost);}
       <button id="ntab-arg" onclick="switchNewsTab('arg')" style="flex:1;padding:9px;font-family:var(--font-body);font-size:12px;font-weight:600;border:none;cursor:pointer;background:var(--gray-50);color:var(--text-secondary);"><span data-t="w_arg">Argentina</span></button>
       <button id="ntab-int" onclick="switchNewsTab('int')" style="flex:1;padding:9px;font-family:var(--font-body);font-size:12px;font-weight:600;border:none;cursor:pointer;background:var(--gray-50);color:var(--text-secondary);"><span data-t="w_int">Internacional</span></button>
     </div>
+
+    <!-- NUBE DE TEMAS (calculada con los titulares reales; ver assets/news-cloud.js) -->
+    <div id="news-cloud" class="ncloud" hidden></div>
 
     <!-- PRECIOS EN TIEMPO REAL — Fuente: EIA Markets -->
     <div id="precios-wrap" style="display:none">
