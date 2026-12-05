@@ -117,7 +117,7 @@
       <ol class="sx-steps">${names.map((n, i) => { const now = S.done ? 4 : S.step; return `<li class="${i < now ? "ok" : i === now ? "now" : ""}" ${i === now ? 'aria-current="step"' : ""}>${i + 1}. <span>${n}</span></li>` }).join("")}</ol>
       <form id="f" novalidate>${body}<p class="lg-msg" role="alert">${S.err ? T[lang].e[S.err].replace("{m}", MAIL) : ""}</p>
       ${S.done || !CAT ? "" : `<div class="sx-nav">${S.step ? `<button type="button" class="sx-sec" id="prev">${t("prev")}</button>` : ""}<button type="submit" class="lg-go${S.busy ? " busy" : ""}" ${S.busy ? "disabled" : ""}>${go}</button></div>`}</form>
-      <p class="lg-help">${t("local", { m: MAIL })}</p></main>${CAT && !S.done ? `<aside id="side">${aside()}</aside>` : ""}</div><footer class="lg-foot">© 2026 H3L Global Energy S.R.L.</footer></div>`;
+      <p class="lg-help"><a href="../tienda/?lang=${lang}">${({ es: "Ver paquetes, promociones y campus a medida en la Tienda", en: "See bundles, offers and tailored campuses in the Store", fr: "Formules, promotions et campus sur mesure dans la Boutique", pt: "Ver pacotes, promoções e campus sob medida na Loja" })[lang]}</a></p><p class="lg-help">${t("local", { m: MAIL })}</p></main>${CAT && !S.done ? `<aside id="side">${aside()}</aside>` : ""}</div><footer class="lg-foot">© 2026 H3L Global Energy S.R.L.</footer></div>`;
   }
   const mailOk = m => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m);
   function check() {

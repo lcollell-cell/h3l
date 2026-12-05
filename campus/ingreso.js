@@ -7,22 +7,22 @@ const INGRESO = (() => {
       title: "Ingresar al campus", role: "Perfil", alumno: ["Estudiante", "Mis cursos, notas y certificados"], docente: ["Docente", "Cursos a cargo y seguimiento"], coordinador: ["Coordinador", "Vista de cursos y avance"], interna: ["Capacitación Interna", "Formación para partners H3L"], inhouse: ["Capacitación In House", "Cursos del convenio de su organización"],
       user: "Mail o usuario", pass: "Contraseña", show: "Mostrar", hide: "Ocultar", caps: "Bloq Mayús está activado.", enter: "Ingresar", wait: "Verificando…",
       empty: "Complete su mail y su contraseña.", bad: "El mail o la contraseña no coinciden. Revíselos e intente de nuevo.", norole: "Su usuario no tiene habilitado ese perfil. Elija otro o escriba a {m}.", off: "Su usuario está desactivado. Escriba a {m}.", lock: "Demasiados intentos. Espere {n} min y vuelva a probar.", nosec: "Abra esta página con una conexión segura (https).",
-      forgot: "¿Olvidó su contraseña? Escriba a", none: "¿Todavía no tiene acceso?", subP: "Suscribirse como particular", subO: "Universidades, empresas e In House" },
+      forgot: "¿Olvidó su contraseña? Escriba a", none: "¿Todavía no tiene acceso?", subP: "Suscribirse como particular", subO: "Universidades, empresas e In House", shop: "Tienda: paquetes, productos especiales y campus a medida" },
     en: { page: "H3L Virtual Campus · Sign in", site: "Back to website", lang: "Language", lead: "Training in oil and gas, energy transition and data science.", test: "Test version in Development: users, assigned courses and amounts are examples.",
       title: "Sign in to the campus", role: "Profile", alumno: ["Student", "My courses, grades and certificates"], docente: ["Teacher", "Assigned courses and tracking"], coordinador: ["Coordinator", "Courses and progress overview"], interna: ["Internal Training", "Training for H3L partners"], inhouse: ["In-House Training", "Courses agreed with your organisation"],
       user: "Email or username", pass: "Password", show: "Show", hide: "Hide", caps: "Caps Lock is on.", enter: "Sign in", wait: "Checking…",
       empty: "Enter your email and password.", bad: "The email or password does not match. Check them and try again.", norole: "Your user does not have that profile. Pick another one or write to {m}.", off: "Your user is disabled. Write to {m}.", lock: "Too many attempts. Wait {n} min and try again.", nosec: "Open this page over a secure (https) connection.",
-      forgot: "Forgot your password? Write to", none: "No access yet?", subP: "Subscribe as an individual", subO: "Universities, companies and In-House" },
+      forgot: "Forgot your password? Write to", none: "No access yet?", subP: "Subscribe as an individual", subO: "Universities, companies and In-House", shop: "Store: bundles, special products and tailored campuses" },
     fr: { page: "Campus virtuel H3L · Connexion", site: "Retour au site", lang: "Langue", lead: "Formation en pétrole et gaz, transition énergétique et science des données.", test: "Version d’essai en développement : utilisateurs, cours attribués et montants sont des exemples.",
       title: "Se connecter au campus", role: "Profil", alumno: ["Étudiant", "Mes cours, notes et certificats"], docente: ["Enseignant", "Cours assignés et suivi"], coordinador: ["Coordinateur", "Vue des cours et de la progression"], interna: ["Formation interne", "Formation des partenaires H3L"], inhouse: ["Formation In-House", "Cours convenus avec votre organisation"],
       user: "E-mail ou identifiant", pass: "Mot de passe", show: "Afficher", hide: "Masquer", caps: "Le verrouillage des majuscules est activé.", enter: "Se connecter", wait: "Vérification…",
       empty: "Saisissez votre e-mail et votre mot de passe.", bad: "L’e-mail ou le mot de passe ne correspond pas. Vérifiez et réessayez.", norole: "Ce profil n’est pas activé pour votre compte. Choisissez-en un autre ou écrivez à {m}.", off: "Votre compte est désactivé. Écrivez à {m}.", lock: "Trop de tentatives. Patientez {n} min puis réessayez.", nosec: "Ouvrez cette page avec une connexion sécurisée (https).",
-      forgot: "Mot de passe oublié ? Écrivez à", none: "Pas encore d’accès ?", subP: "S’abonner à titre individuel", subO: "Universités, entreprises et In-House" },
+      forgot: "Mot de passe oublié ? Écrivez à", none: "Pas encore d’accès ?", subP: "S’abonner à titre individuel", subO: "Universités, entreprises et In-House", shop: "Boutique : formules, produits spéciaux et campus sur mesure" },
     pt: { page: "Campus Virtual H3L · Acesso", site: "Voltar ao site", lang: "Idioma", lead: "Formação em óleo e gás, transição energética e ciência de dados.", test: "Versão de teste em Desenvolvimento: usuários, cursos atribuídos e valores são exemplos.",
       title: "Entrar no campus", role: "Perfil", alumno: ["Estudante", "Meus cursos, notas e certificados"], docente: ["Docente", "Cursos sob responsabilidade e acompanhamento"], coordinador: ["Coordenador", "Visão dos cursos e do progresso"], interna: ["Capacitação Interna", "Formação para parceiros H3L"], inhouse: ["Capacitação In House", "Cursos do convênio da sua organização"],
       user: "E-mail ou usuário", pass: "Senha", show: "Mostrar", hide: "Ocultar", caps: "Caps Lock está ativado.", enter: "Entrar", wait: "Verificando…",
       empty: "Preencha seu e-mail e sua senha.", bad: "O e-mail ou a senha não conferem. Revise e tente novamente.", norole: "Seu usuário não tem esse perfil. Escolha outro ou escreva para {m}.", off: "Seu usuário está desativado. Escreva para {m}.", lock: "Muitas tentativas. Aguarde {n} min e tente de novo.", nosec: "Abra esta página com uma conexão segura (https).",
-      forgot: "Esqueceu a senha? Escreva para", none: "Ainda não tem acesso?", subP: "Assinar como pessoa física", subO: "Universidades, empresas e In House" }
+      forgot: "Esqueceu a senha? Escreva para", none: "Ainda não tem acesso?", subP: "Assinar como pessoa física", subO: "Universidades, empresas e In House", shop: "Loja: pacotes, produtos especiais e campus sob medida" }
   };
   const lang = () => { let l; try { l = localStorage.getItem(LKEY) } catch (e) { } const q = new URLSearchParams(location.search).get("lang"); return T[q] ? q : T[l] ? l : "es" };
   const setLang = l => { try { localStorage.setItem(LKEY, l) } catch (e) { } };
@@ -51,7 +51,7 @@ const INGRESO = (() => {
             <p id="lmsg" class="lg-msg" role="alert"></p>
             <button type="submit" id="lgo" class="lg-go">${t("enter")}</button>
             <p class="lg-help">${t("forgot")} <a href="mailto:${MAIL}">${MAIL}</a></p>
-            <div class="lg-new"><b>${t("none")}</b><a href="suscripcion/?tipo=individual">${t("subP")}</a><a href="suscripcion/?tipo=universidad">${t("subO")}</a></div>
+            <div class="lg-new"><b>${t("none")}</b><a href="suscripcion/?tipo=individual">${t("subP")}</a><a href="suscripcion/?tipo=universidad">${t("subO")}</a><a href="tienda/?lang=${l}">${t("shop")}</a></div>
           </form></main>
         </div>
         <footer class="lg-foot">© 2026 H3L Global Energy S.R.L.</footer></div>`;
