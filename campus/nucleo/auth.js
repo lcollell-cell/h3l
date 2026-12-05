@@ -322,5 +322,5 @@
 
   w.H3LA = { ROLES, NAMES, CAPS, INTERNA, TYPES, STEPS, STATUS, MINPASS, cfg, reload, log, logs, genPass, weak, session, touch, login, logout, setView, access, has, cap, subOf, live, amountFor,
     addUser, updateUser, setActive, setPassword, setRoleCourse, setCap, setPrices, exportCfg, importCfg, reset,
-    request, quote, agreement, choose, payAgreed, pay, activate, setStatus, seats, withdraw, today: day };
+    request, quote, agreement, choose, payAgreed, pay, activate, setStatus, seats, withdraw, today: day, requireAdmin: admin, save };
 })(window);

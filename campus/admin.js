@@ -4,7 +4,7 @@
 const ADMIN = (() => {
   const L = () => H3LA, N = H3LA.NAMES;
   const S = { sub: null, edit: null, creds: null, q: "", type: "", lr: "", more: 100, armed: null };
-  const PAGES = [["a_res", "Resumen"], ["a_usr", "Usuarios"], ["a_acc", "Accesos"], ["a_sub", "Suscripciones"], ["a_log", "Actividad"], ["a_cfg", "Configuración"]];
+  const PAGES = [["a_res", "Resumen"], ["a_usr", "Usuarios"], ["a_acc", "Accesos"], ["a_sub", "Suscripciones"], ["a_pay", "Cobros y reparto"], ["a_log", "Actividad"], ["a_cfg", "Configuración"]];
   const dmy = s => s ? s.slice(8, 10) + "/" + s.slice(5, 7) + "/" + s.slice(0, 4) : "—";
   const when = t => { const d = new Date(t), p = n => String(n).padStart(2, "0"); return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}` };
   const cur = (v, c) => c + " " + Number(v || 0).toLocaleString("es-AR", { maximumFractionDigits: 2 });
@@ -208,8 +208,8 @@ const ADMIN = (() => {
     <div class="card alert"><b>Versión de prueba sin servidor</b><p class="mu sm">Los accesos se controlan en el navegador: ordenan el uso, pero una persona con conocimientos técnicos puede saltarlos. Antes de usarlos con clientes reales hay que pasar usuarios, permisos y pagos a un servidor.</p></div>`;
   }
 
-  function page(p) { return ({ a_res: res, a_usr: usr, a_acc: acc, a_sub: sub, a_log: actLog, a_cfg: cfgPage })[p]() }
-  function open(p) { S.armed = null; S.edit = null; S.creds = null; S.sub = null; ST.page = p; ST.menu = false; window.scrollTo(0, 0) }
+  function page(p) { return ({ a_res: res, a_usr: usr, a_acc: acc, a_sub: sub, a_log: actLog, a_cfg: cfgPage, a_pay: () => COBROS.page() })[p]() }
+  function open(p) { if (p === "a_pay") COBROS.reset(); S.armed = null; S.edit = null; S.creds = null; S.sub = null; ST.page = p; ST.menu = false; window.scrollTo(0, 0) }
 
   /* ---------- eventos ---------- */
   const vals = f => { const d = {}; new FormData(f).forEach((v, k) => { if (["roles", "courses", "pool"].includes(k)) (d[k] = d[k] || []).push(v); else d[k] = v }); return d };

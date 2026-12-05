@@ -272,3 +272,10 @@ td.acts{white-space:nowrap}td.acts .btn{padding:4px 10px;font-size:12.5px;margin
 .dl2{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px 20px;font-size:14px}.dl2 span{display:block;font-size:12px;color:var(--mut)}
 .lf2{padding:4px 0}
 @media(max-width:700px){.asrole{width:100%;order:5}.mx table{min-width:640px}td.acts{white-space:normal}}
+
+/* cobros y reparto (solo administrador) */
+.ln{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,.7fr) minmax(0,1.3fr) auto;gap:0 12px;align-items:end;margin-bottom:4px}
+.ln>.btn{margin-bottom:11px}
+td.wrap{white-space:normal;min-width:180px}
+.kpi b.amt{font-size:18px;overflow-wrap:anywhere}
+@media(max-width:700px){.ln{grid-template-columns:minmax(0,1fr) minmax(0,1fr);border-bottom:1px solid var(--line);padding-bottom:6px;margin-bottom:10px}.ln label:first-child{grid-column:1/-1}.ln>.btn{justify-self:start}}
