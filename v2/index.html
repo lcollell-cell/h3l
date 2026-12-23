@@ -84,7 +84,6 @@ a{color:inherit;text-decoration:none}
 #langNav{display:flex;align-items:center;margin-right:calc(14*var(--u)*1px)}
 #langNav .h3lang select{font-size:calc(13*var(--u)*1px);min-height:calc(38*var(--u)*1px)}
 #langMenu{display:none}
-#langGate{display:flex;justify-content:center;margin-top:16px}
 [data-mode=m] #langNav{margin-left:auto;margin-right:2px}
 [data-mode=m] #langNav .h3lang select{font-size:13px;min-height:40px}
 [data-mode=m] #burger{margin-left:0!important}
@@ -136,17 +135,6 @@ a:focus-visible,button:focus-visible{outline:2px solid #5BB0FF;outline-offset:3p
 #foot1{left:96px;top:664px;font-weight:600;font-size:17px;color:#c9d3e6;letter-spacing:.6px}
 #foot2{right:96px;top:672px;font-weight:500;font-size:11px;color:#6f84ab;letter-spacing:.4px}
 #chart{left:650px;top:150px}
-#gate{position:fixed;top:0;right:0;bottom:0;left:0;z-index:15;display:flex;align-items:center;justify-content:center;background:rgba(5,13,22,.94);padding:24px}
-#gate[hidden]{display:none}
-#gate .gbox{display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px}
-#gate .gl{font-weight:700;font-size:64px;line-height:1;color:#fff;letter-spacing:-1px}
-#gate .gl span{color:#4FB27C}
-#gate .gs{font-size:14px;color:#c9d3e6;margin-top:-6px}
-#gate button{font-family:'PlexMono',monospace;font-weight:500;font-size:13px;letter-spacing:1.4px;border-radius:8px;cursor:pointer;padding:15px 28px;min-width:260px}
-#gate #gYes{margin-top:18px;background:#3A6BD0;color:#fff;border:1px solid #3A6BD0}
-#gate #gYes:hover{background:#4a7be0}
-#gate #gNo{background:transparent;color:#c9d3e6;border:1px solid rgba(255,255,255,.28)}
-#gate #gNo:hover{background:rgba(255,255,255,.08);color:#fff}
 #tools{position:fixed;right:max(18px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));display:flex;gap:8px;z-index:12}
 #tools button{font-family:'PlexMono',monospace;font-weight:500;font-size:11px;letter-spacing:1.2px;color:#c9d3e6;background:rgba(10,20,38,.7);border:1px solid rgba(255,255,255,.22);border-radius:6px;padding:8px 12px;cursor:pointer;min-height:34px;transition:background .2s,color .2s}
 #tools button:hover{background:rgba(255,255,255,.1);color:#fff}
@@ -286,7 +274,6 @@ a:focus-visible,button:focus-visible{outline:2px solid #5BB0FF;outline-offset:3p
     </div>
   </div>
   <div id="tools"><button id="btnSound" type="button" aria-pressed="false">SONIDO: SÍ</button><button id="btnSkip" type="button" data-i18n="i.skip">OMITIR ›</button></div>
-  <div id="gate" role="dialog" aria-label="Entrar al sitio" data-i18n-attr="aria-label:i.gAria" hidden><div class="gbox"><div class="gl">H<span>3</span>L</div><div class="gs">Global Energy</div><button id="gYes" type="button" data-i18n="i.gYes">ENTRAR CON SONIDO</button><button id="gNo" type="button" data-i18n="i.gNo">ENTRAR SIN SONIDO</button><div id="langGate"></div></div></div>
   <div id="edge"></div>
   <div id="fade" class="layer"></div>
   <audio id="snd" src="h3l-intro.mp3?v=4" preload="auto"></audio>
@@ -321,7 +308,7 @@ a:focus-visible,button:focus-visible{outline:2px solid #5BB0FF;outline-offset:3p
   </ul>
   <nav aria-label="Idiomas / Languages"><a tabindex="-1" lang="es" hreflang="es" href="../es/">Español</a> <a tabindex="-1" lang="en" hreflang="en" href="../en/">English</a> <a tabindex="-1" lang="fr" hreflang="fr" href="../fr/">Français</a> <a tabindex="-1" lang="pt" hreflang="pt" href="../pt/">Português</a></nav>
 </section>
-<script src="../assets/inline/index.e013c1c8.js"></script>
+<script src="../assets/inline/index.5251a087.js"></script>
 <script src="chat.js?v=8" defer></script>
 <script src="../assets/h3l-stats.js?v=2" defer></script>
 </body>

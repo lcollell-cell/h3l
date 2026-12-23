@@ -22,7 +22,8 @@ const SP=.25; /* separación extra entre una nota del listado y la siguiente (el
 const SD=4*SP;
 const AUD_END=11.0+GAP+SD;
 const HOLD=-1.05+GAP+SD, HERO_AT=6.0+GAP+SD; /* sin espera: la cortina abre en el acento de los 6 s del sonido original y las dos últimas notas (6 s y 7,05 s) suenan dentro del Hero; HOLD<0 adelanta el Hero respecto del sonido */
-const SILENT=.7; /* sin sonido la intro corre a 0,7x (≈ 43 % más lenta) para poder leer cada servicio sin apuro; con sonido sigue el reloj del audio */
+const SILENT=.5; /* sin sonido los gráficos de las 5 etapas corren a 0,5x (≈ 2,4 s cada uno) para poder leerlos; con sonido sigue el reloj del audio */
+const SILENT_HERO=.7; /* el Hero conserva su ritmo sin sonido */
 const HK=1.35; /* el Hero corre 1,35x más rápido para quedar completo en el pico del acorde final (7,75 s del sonido) */
 /* reloj visual: cada nota-pop del audio (1,25 · 2,70 · 4,15 · 5,60 · 7,05 s) confirma su servicio justo en su golpe; luego el listado completo queda fijo hasta el acento que abre el Hero */
 const KN=[[0,0],[1.25,1.25],[2.2+SP,2.2],[3.15+2*SP,3.15],[4.1+3*SP,4.1],[5.05+4*SP,5.05],[HERO_AT,7.05]];
@@ -523,7 +524,7 @@ function render(tr){
     const hk=eo3(seg(tr,HERO_AT+.15,HERO_AT+.9)); $('foot1').style.color=hk>0?'#ffffff':''; $('foot1').style.textShadow=hk>0?'0 0 '+(14*hk).toFixed(1)+'px rgba(95,209,164,'+(.7*hk).toFixed(2)+')':'';
     PANELS.forEach((pn,i)=>{ const fi=seg(t,pn.a-.04,pn.a+.1), fo=(i<PANELS.length-1)?seg(t,pn.b-.05,pn.b+.08):0, L=pn.b-pn.a;
       pn.sc.g.setAttribute('opacity',(fi*(1-fo)).toFixed(3));
-      if(fi>0&&fo<1) pn.sc.upd(seg(t,pn.a+.03,pn.a+.88*L),t); });
+      if(fi>0&&fo<1) pn.sc.upd(seg(t,pn.a+.03,pn.a+.75*L),t); });
 
     /* salida: cortina hacia arriba con línea verde */
     const x=eio3(seg(t,T_CURTAIN,T_CURTAIN_END));
@@ -541,17 +542,13 @@ function endLoader(){
 
 /* ---------- controles: omitir, sonido, menú ---------- */
 const snd=$('snd'); let soundOn=false, t=0, frozen=false;
-let blocked=false, lastGo=0, holding=false, gateShown=false;
+let blocked=false, lastGo=0;
 function setLabel(){ $('btnSound').textContent=(soundOn&&blocked)?I('i.sndAct'):I(soundOn?'i.sndOn':'i.sndOff'); $('btnSound').setAttribute('aria-pressed',soundOn&&!blocked); }
 function tryPlay(){
   try{ if(t<AUD_END) snd.currentTime=Math.max(0,t); }catch(e){}
   const p=snd.play();
-  if(p&&p.then) p.then(()=>{ blocked=false; setLabel(); if(t<AUD_END&&Math.abs(snd.currentTime-t)>.5){ try{snd.currentTime=t;}catch(e){} } },()=>{ blocked=true; setLabel(); if(!gateShown&&!loaderGone&&t<1.5){ showGate(); } else armGesture(); });
+  if(p&&p.then) p.then(()=>{ blocked=false; setLabel(); if(t<AUD_END&&Math.abs(snd.currentTime-t)>.5){ try{snd.currentTime=t;}catch(e){} } },()=>{ blocked=true; setLabel(); armGesture(); });
 }
-function showGate(){ gateShown=true; holding=true; t=0; $('gate').hidden=false; try{$('gYes').focus({preventScroll:true});}catch(e){} }
-function closeGate(){ $('gate').hidden=true; holding=false; t=0; }
-$('gYes').addEventListener('click',()=>{ closeGate(); soundOn=true; blocked=false; setLabel(); tryPlay(); });
-$('gNo').addEventListener('click',()=>{ closeGate(); setSound(false); });
 let armed=false;
 function armGesture(){
   if(armed) return; armed=true;
@@ -565,7 +562,7 @@ function setSound(on){
 }
 $('btnSound').addEventListener('click',()=>{ if(soundOn&&performance.now()-lastGo<700){ setLabel(); return; } if(soundOn&&blocked){ tryPlay(); return; } setSound(!soundOn); });
 $('btnSkip').addEventListener('click',()=>{ if(t<T_CURTAIN+HOLD-.05){ t=T_CURTAIN+HOLD-.05; if(soundOn){ try{snd.currentTime=t;}catch(e){} } } });
-addEventListener('keydown',e=>{ if(e.key==='Escape'&&!holding){ if(!loaderGone&&t<T_CURTAIN+HOLD-.05) $('btnSkip').click(); closeMenu(); } });
+addEventListener('keydown',e=>{ if(e.key==='Escape'){ if(!loaderGone&&t<T_CURTAIN+HOLD-.05) $('btnSkip').click(); closeMenu(); } });
 const burger=$('burger'), menu=$('menu');
 function closeMenu(){ burger.classList.remove('open'); menu.classList.remove('open'); burger.setAttribute('aria-expanded','false'); }
 burger.addEventListener('click',e=>{ e.stopPropagation(); const o=!menu.classList.contains('open'); burger.classList.toggle('open',o); menu.classList.toggle('open',o); burger.setAttribute('aria-expanded',o); });
@@ -574,7 +571,6 @@ document.addEventListener('click',e=>{ if(!menu.contains(e.target)) closeMenu();
 /* ---------- arranque ---------- */
 $('h1a').setAttribute('aria-label','OIL & GAS Consulting & Energy Transition');
 $('langNav').appendChild(H3L.select({}));
-$('langGate').appendChild(H3L.select({dark:true,full:true,onchange:()=>{ if(!$('gate').hidden) location.reload(); }}));
 H3L.apply();
 H3L.on(()=>{ refreshStages(); setLabel(); buildScene(); });
 let resizeT; addEventListener('resize',()=>{ clearTimeout(resizeT); resizeT=setTimeout(()=>{ layout(); if(MODE==='d') closeMenu(); },60); });
@@ -592,7 +588,7 @@ function start(){
   let last=performance.now();
   function frame(now){
     const dt=Math.min(.1,(now-last)/1000); last=now;
-    if(!frozen&&!holding){ t+=dt*((soundOn&&!blocked&&!snd.paused)?1:SILENT);
+    if(!frozen){ t+=dt*((soundOn&&!blocked&&!snd.paused)?1:(t<HERO_AT?SILENT:SILENT_HERO));
       /* las tildes y escenas se enganchan al reloj del audio para que caigan justo en cada nota */
       if(soundOn&&!blocked&&!snd.paused&&t<AUD_END){ const ct=snd.currentTime; if(ct!==aLast){ aLast=ct; aAt=now; } const est=aLast+Math.min(.25,(now-aAt)/1000), d=est-t; if(Math.abs(d)<.6) t+=d*.12; } }
     if(!frozen||needsPaint){ render(t); needsPaint=false; }
@@ -600,7 +596,7 @@ function start(){
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
-  if(!(fast||reduce)) setSound(true);
+  if(!(fast||reduce)) setLabel(); /* entra directo y en silencio; el sonido se activa con el botón */
   window.__h3l={get t(){return t;},set t(v){t=v;},render,layout,get frozen(){return frozen;},set frozen(v){frozen=!!v;needsPaint=true;}};
 }
 buildScene();
